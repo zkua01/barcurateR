@@ -10,7 +10,7 @@
 rb_check_codons(
   sequence,
   gene,
-  coding_genes = c("COI", "CYTB", "complete_genome", "genome", "multi_marker"),
+  coding_genes = c("COI", "CYTB"),
   genetic_code = "2",
   max_internal_stops = 2L
 )
@@ -83,7 +83,7 @@ note and the \code{n_ambiguous} / \code{frac_ambig} metadata columns.}
 \describe{
 \item{has_stop}{Logical. \code{TRUE} if the best reading frame contains at least
 one internal stop codon. \code{NA} for non-coding markers.}
-\item{frameshifted}{Logical. \code{TRUE} iif \code{n_internal_stops} exceeds
+\item{frameshifted}{Logical. \code{TRUE} if \code{n_internal_stops} exceeds
 \code{max_internal_stops}. \code{NA} for non-coding markers.}
 \item{n_internal_stops}{Integer. Internal stop count in the best frame,
 excluding a terminal stop. \code{NA} for non-coding markers.}
@@ -116,7 +116,7 @@ markers.}
 Functions to check individual sequences or groups of sequences for
 common quality issues.
 \itemize{
-\item \code{rb_check_codons()}: Checks coding sequences (COI) for
+\item \code{rb_check_codons()}: Checks coding sequences (COI, CYTB) for
 stop codons and frameshifts.
 \item \code{rb_check_rrna_integrity()}: Checks rRNA sequences (12S, 16S) for abnormal
 length and the presence of any non-ACGT characters (including alignment gaps

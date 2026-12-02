@@ -131,7 +131,7 @@ rb_screen_numts <- function(sequences, numt_fasta, min_match_length = 50) {
 #' Functions to check individual sequences or groups of sequences for
 #' common quality issues.
 #'
-#' * `rb_check_codons()`: Checks coding sequences (COI) for
+#' * `rb_check_codons()`: Checks coding sequences (COI, CYTB) for
 #'   stop codons and frameshifts.
 #' * `rb_check_rrna_integrity()`: Checks rRNA sequences (12S, 16S) for abnormal
 #'   length and the presence of any non-ACGT characters (including alignment gaps
@@ -171,7 +171,7 @@ rb_screen_numts <- function(sequences, numt_fasta, min_match_length = 50) {
 #' \describe{
 #'   \item{has_stop}{Logical. `TRUE` if the best reading frame contains at least 
 #'   one internal stop codon. `NA` for non-coding markers.}
-#'   \item{frameshifted}{Logical. `TRUE` iif `n_internal_stops` exceeds 
+#'   \item{frameshifted}{Logical. `TRUE` if `n_internal_stops` exceeds 
 #'   `max_internal_stops`. `NA` for non-coding markers.}
 #'   \item{n_internal_stops}{Integer. Internal stop count in the best frame, 
 #'   excluding a terminal stop. `NA` for non-coding markers.}
@@ -261,7 +261,7 @@ NULL
 #' @rdname rb_qc_checks
 #' @export
 rb_check_codons <- function(sequence, gene,
-                            coding_genes = c("COI","CYTB","complete_genome","genome","multi_marker"),
+                            coding_genes = c("COI","CYTB"),
                             genetic_code = "2", max_internal_stops = 2L) {
   n <- length(sequence)
   out <- data.frame(has_stop = rep(NA, n), frameshifted = rep(NA, n),
