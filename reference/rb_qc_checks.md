@@ -3,8 +3,8 @@
 Functions to check individual sequences or groups of sequences for
 common quality issues.
 
-- `rb_check_codons()`: Checks coding sequences (COI) for stop codons and
-  frameshifts.
+- `rb_check_codons()`: Checks coding sequences (COI, CYTB) for stop
+  codons and frameshifts.
 
 - `rb_check_rrna_integrity()`: Checks rRNA sequences (12S, 16S) for
   abnormal length and the presence of any non-ACGT characters (including
@@ -19,7 +19,7 @@ common quality issues.
 rb_check_codons(
   sequence,
   gene,
-  coding_genes = c("COI", "CYTB", "complete_genome", "genome", "multi_marker"),
+  coding_genes = c("COI", "CYTB"),
   genetic_code = "2",
   max_internal_stops = 2L
 )
@@ -128,7 +128,7 @@ rb_check_divergence(
 
   - frameshifted:
 
-    Logical. `TRUE` iif `n_internal_stops` exceeds `max_internal_stops`.
+    Logical. `TRUE` if `n_internal_stops` exceeds `max_internal_stops`.
     `NA` for non-coding markers.
 
   - n_internal_stops:
