@@ -81,7 +81,7 @@ bold_parsed <- rb_parse_source_table(
 # sequences provided by Mlinarec. We label source as "local"
 # generate unique code for local sequences
 local_raw$seq_type <- "12S"
-local_raw$sequence_id <- paste0("loc", sprintf("%02d", 1:29))
+local_raw$sequence_id <- paste0("loc", sprintf("%02d", seq_len(nrow(local_raw))))
 local_raw$sequence <- gsub("-", "", toupper(local_raw$sequence))
 
 local_parsed <- rb_parse_source_table(
@@ -182,10 +182,31 @@ if (nrow(gap_metrics) > 0) {
 
 head(poor_resolution)
 
+# 4D. Composition and flag-class audit (v0.3.0)
+refs_all <- rb_get_sequences(con, qc_flag = NULL)
+
+print(refs_all %>% count(qc_flag, sort = TRUE))
+print(refs_all %>% filter(!is.na(qc_note)) %>% count(qc_note, sort = TRUE))
+
+print(refs_all %>% group_by(seq_type) %>%
+        summarise(n = n(),
+                  with_gaps  = sum(n_gap_chars > 0, na.rm = TRUE),
+                  with_ambig = sum(n_ambiguous > 0, na.rm = TRUE),
+                  .groups = "drop"))
+
+# the ~2,920 COI previously flagged on length %% 3 alone
+print(refs_all %>%
+        filter(seq_type == "COI", !is.na(frame_complete), !frame_complete,
+               !frameshifted, !has_stop) %>% nrow())
+
+# any coding record where the check could not run
+print(refs_all %>% filter(!is.na(codon_check_run), !codon_check_run) %>%
+        count(seq_type, qc_flag))
+
 rb_disconnect(con)
 
 # export audit data frames for vignette
-audit_output <- list(qc_sum, marker_cov, taxa_cov, poor_resolution)
+audit_output <- list(qc_sum = qc_sum, marker_cov = marker_cov, taxa_cov = taxa_cov, poor_resolution = poor_resolution)
 saveRDS(audit_output, "inst/extdata/case_study_outputs.rds")
 
 # ----------------------------------------------------------
@@ -246,8 +267,8 @@ res_pass1 <- rb_assign_edna(
   out_dir = "exports/blastn_pass1"
 )
 
-all_asv_ids    <- names(Biostrings::readDNAStringSet(sava_asvs_fasta))
-assigned_ids   <- res_pass1$asv_id[res_pass1$assignment_status != "no_match"]
+all_asv_ids <- names(Biostrings::readDNAStringSet(sava_asvs_fasta))
+assigned_ids <- res_pass1$asv_id[res_pass1$assignment_status != "no_match"]
 unassigned_ids <- setdiff(all_asv_ids, assigned_ids)
 
 message(sprintf("Pass 1: %d assigned, %d unassigned -> pass 2.",
@@ -302,5 +323,4 @@ community_matrix <- rb_build_species_matrix(
 # Save the ecological matrix for downstream ordination (e.g., NMDS, PCoA)
 write_csv(community_matrix, "inst/extdata/sava_river_community_matrix.csv")
 
-rb_disconnect(con)
 message("Ecological validation complete.")
