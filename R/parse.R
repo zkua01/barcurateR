@@ -37,6 +37,10 @@
 #'   records.
 #' @param other_gene_pattern Regular expression identifying non-marker gene
 #'   mentions such as tRNA, ND, or ATP genes.
+#' @param mito_context Regular expression identifying mitochondrial 
+#'   flags from generic subunit phrases.
+#' @param nuclear_context Regular expression identifying nuclear flags from
+#'   generic subunit phrases.
 #' @param raw Raw data frame as read from a source file.
 #' @param source_name Short label for the source, for example `"ncbi"` or
 #'   `"bold"`.
@@ -82,11 +86,15 @@ NULL
 #' @export
 rb_default_marker_patterns <- function() {
   list(
-    "12S" = "12s|mt-rnr1|12s ribosomal rna",
-    "16S" = "16s|mt-rnr2|16s ribosomal rna",
-    "COI" = "coi|co1|cox1|cox i|cox1|cytochrome c oxidase subunit i|cytochrome c oxidase subunit i|cytochrome oxidase subunit i",
-    "CYTB" = "cytb|cytochrome b|mt-cytb",
-    "18S" = "18s|18s ribosomal rna|18s rrna"
+    "12S" = "\\b12s\\b|mt-rnr1|\\brrns\\b",
+    "16S" = "\\b16s\\b|mt-rnr2|\\brrnl\\b",
+    "18S" = "\\b18s\\b",
+    "28S" = "\\b28s\\b|\\b26s\\b",
+    "COI" = paste0("\\bcoi\\b|\\bco1\\b|\\bcox1\\b|\\bcox i\\b|mt-co1|",
+                    "cytochrome c oxidase subunit (1|i)\\b|cytochrome oxidase subunit (1|i)\\b"),
+    "CYTB" = "\\bcytb\\b|cytochrome b\\b|mt-cyb\\b",
+    "ND" = "\\bnd[1-6]\\b|nadh dehydrogenase",
+    "ATP" = "\\batp[68]\\b|atp synthase"
   )
 }
 
@@ -115,7 +123,7 @@ rb_simplify_seq_type <- function(marker_label) {
       return("other_unknown")
     }
     marker_upper <- toupper(marker_base)
-    known_markers <- c("COI", "12S", "16S", "18S", "CYTB")
+    known_markers <- c("COI", "12S", "16S", "18S", "28S", "CYTB")
     if (marker_upper %in% known_markers) {
       return(marker_upper)
     }
@@ -152,73 +160,67 @@ rb_extract_completeness <- function(marker_label) {
 #' @rdname rb_parse_sources
 #' @export
 rb_extract_markers <- function(description,
-                                marker_patterns = rb_default_marker_patterns(),
-                                genome_pattern = "complete genome|mitochondrion, complete genome|mitogenome",
-                                multi_gene_pattern = paste0(
-                                  "genes for|gene for|and|;|,.*and|partial.*complete|",
-                                  "complete.*partial|complete.*complete|rrna.*rrna|",
-                                  "rrna.*trna|trna.*rrna"
-                                ),
-                                other_gene_pattern = "trna|transfer rna|nd[0-9]|atp[0-9]|nad[0-9]") {
+                               marker_patterns = rb_default_marker_patterns(),
+                               genome_pattern = "complete genome|mitogenome|complete mitochondrial|complete mtdna",
+                               multi_gene_pattern = "genes for|gene for|rrna.*trna|trna.*rrna",
+                               other_gene_pattern = "trna|transfer rna",
+                               mito_context = "mitochondri|mtdna|mt-dna|\\bmt-",
+                               nuclear_context = paste0("\\b18s\\b|\\b28s\\b|\\b26s\\b|nuclear|","internal transcribed|\\bits[12]\\b")) {
   if(length(description) != 1 || is.na(description) || !nzchar(description)){
     return("other_unknown")
   }
   
   desc_lower <- tolower(description)
-
-  if (stringr::str_detect(desc_lower, genome_pattern)) {
-    return("genome_complete")
+  
+  has_mito <- stringr::str_detect(desc_lower, mito_context)
+  has_nuc <- stringr::str_detect(desc_lower, nuclear_context)
+  
+  hit <- vapply(marker_patterns, function(p) stringr::str_detect(desc_lower, p), logical(1))
+  
+  if (stringr::str_detect(desc_lower, "small subunit ribosomal|\\bssu rrna\\b")){
+    tgt <- if (has_nuc) "18S" else if (has_mito) "12S" else NULL
+    if (!is.null(tgt) && tgt %in% names(hit)) hit[tgt] <- TRUE
+  }
+  if (stringr::str_detect(desc_lower, "large subunit ribosomal|\\blsu rrna\\b")){
+    tgt <- if (has_nuc) "28S" else if (has_mito) "16S" else NULL
+    if (!is.null(tgt) && tgt %in% names(hit)) hit[tgt] <- TRUE
+  }
+  if (has_nuc && !has_mito) {
+   drop <- intersect(c("16S"), names(hit))
+   if (length(drop)) hit[drop] <- FALSE
   }
   
-  if (stringr::str_detect(desc_lower, "genome")) {
-    return("genome_unknown")
-  }
+  present <- names(marker_patterns)[hit]
   
+  if (has_nuc && length(present) == 0) return("nuclear_rRNA")
+  if (stringr::str_detect(desc_lower, genome_pattern)) return("genome_complete")
+  if (stringr::str_detect(desc_lower, "genome")) return("genome_unknown")
 
   detect_completeness <- function(marker_pattern) {
     p <- paste0("(?:", marker_pattern, ")")
-    
-    partial_regex <- paste0(p, ".*partial|partial.*", p)
-    complete_regex <- paste0(p, ".*complete|complete.*", p)
-    
-    if (stringr::str_detect(desc_lower, partial_regex)) {
-      "partial"
-    } else if (stringr::str_detect(desc_lower, complete_regex)) {
-      "complete"
-    } else {
-      "unknown"
-    }
+    if (stringr::str_detect(desc_lower, paste0(p, ".*partial|partial.*", p))) "partial"
+    else if (stringr::str_detect(desc_lower, paste0(p, ".*complete|complete.*", p))) "complete"
+    else if (stringr::str_detect(desc_lower, "partial")) "partial"
+    else if (stringr::str_detect(desc_lower, "complete")) "complete"
+    else "unknown"
   }
-
-  is_multi_gene <- stringr::str_detect(desc_lower, multi_gene_pattern)
   
-  present_markers <- names(marker_patterns)[
-    vapply(marker_patterns, function(p) stringr::str_detect(desc_lower, p), logical(1))
-  ]
-
-    if (is_multi_gene) {
-    markers <- character(0)
-    for (marker_name in present_markers) {
-      comp <- detect_completeness(marker_patterns[[marker_name]])
-      markers <- c(markers, paste0(marker_name, "_", comp))
+  has_other <- stringr::str_detect(desc_lower, other_gene_pattern)
+  is_multi <- length(present) >= 2 || stringr::str_detect(desc_lower, multi_gene_pattern) || (length(present) >= 1 && has_other)
+  
+  if (is_multi) {
+    markers <- paste0(present, "_", vapply(present, function(m) detect_completeness(marker_patterns[[m]]), character(1)))
+    if (has_other){
+      comp <- if (stringr::str_detect(desc_lower, "partial")) "partial"
+              else if (stringr::str_detect(desc_lower, "complete")) "complete" else "unknown"
+      markers <- c(markers, paste0("other_", comp))
     }
-    has_other <- stringr::str_detect(desc_lower, other_gene_pattern)
-    if (has_other) {
-      comp_other <- if (stringr::str_detect(desc_lower, "partial")) "partial"
-                    else if (stringr::str_detect(desc_lower, "complete")) "complete"
-                    else "unknown"
-      markers <- c(markers, paste0("other_", comp_other))
-    }
-    if (length(markers) > 0) return(paste(unique(markers), collapse = ";"))
-    return("other_unknown")
+    return(if (length(markers)) paste(unique(markers), collapse = ";") else "other_unknown")
   }
-
-  if (length(present_markers) > 0) {
-    marker_name <- present_markers[[1]]
-    comp <- detect_completeness(marker_patterns[[marker_name]])
-    return(paste0(marker_name, "_", comp))
-  }
-
+  
+  if (length(present) == 1)
+    return(paste0(present, "_", detect_completeness(marker_patterns[[present]])))
+  
   "other_unknown"
 }
 
