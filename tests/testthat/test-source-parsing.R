@@ -83,6 +83,10 @@ test_that("rb_default_marker_patterns includes expected vertebrate markers", {
   expect_match(patterns[["18S"]], "18s", ignore.case = TRUE)
 })
 
+test_that("rb_default_marker_patterns includes nuclear rRNA markers", {
+  p <- rb_default_marker_patterns()
+  expect_true(all(c("18S", "28S") %in% names(p)))
+})
 
 # ------------------------------------------------------------
 # rb_extract_markers()
@@ -257,10 +261,7 @@ test_that("rb_extract_markers handles multi-gene records", {
 test_that("rb_extract_markers supports custom marker patterns", {
   
   expect_equal(
-    rb_extract_markers(
-      "Some plant ITS region, partial sequence",
-      marker_patterns = list(ITS = "its")
-    ),
+    rb_extract_markers("plant ITS1 region, partial sequence", marker_patterns = list(ITS = "its1")),
     "ITS_partial"
   )
   
@@ -312,6 +313,54 @@ test_that("rb_extract_markers returns other_unknown when nothing is recognized",
   )
 })
 
+test_that("rb_extract_markers classifies nuclear rRNA as a target, not a contaminant", {
+  expect_equal(rb_extract_markers("Homo sapiens 18S ribosomal RNA gene, partial sequence"),
+               "18S_partial")
+  expect_equal(rb_extract_markers("Xenopus laevis 28S ribosomal RNA gene, complete sequence"),
+               "28S_complete")
+})
+
+test_that("nuclear LSU aliases do not create a spurious 16S call", {
+  # real GenBank header: parenthetical 16S is an old alias for nuclear LSU
+  expect_equal(
+    rb_extract_markers("Gallus gallus 28S ribosomal RNA (16S rRNA), complete sequence"),
+    "28S_complete")
+  expect_equal(
+    rb_extract_markers("Uncultured bacterium isolate DGGE gel band 18S 16S ribosomal RNA gene, partial sequence"),
+    "18S_partial")
+})
+
+test_that("generic subunit phrases resolve by organelle context", {
+  expect_equal(
+    rb_extract_markers("Barbatula barbatula small subunit ribosomal RNA gene, partial sequence; mitochondrial"),
+    "12S_partial")
+  expect_equal(
+    rb_extract_markers("Some eukaryote nuclear small subunit ribosomal RNA gene, partial sequence"),
+    "18S_partial")
+})
+
+test_that("bacterial 16S is unaffected by the nuclear guard", {
+  expect_equal(rb_extract_markers("Escherichia coli 16S ribosomal RNA gene, partial sequence"),
+               "16S_partial")
+})
+
+test_that("COI pattern requires word boundaries", {
+  # Coilia is an anchovy genus, not cytochrome oxidase
+  expect_equal(rb_extract_markers("Coilia nasus voucher ABC123, partial sequence"),
+               "other_unknown")
+  expect_equal(rb_extract_markers("Coilia nasus cytochrome oxidase subunit I (COI) gene, partial cds"),
+               "COI_partial")
+})
+
+test_that("genuine multi-locus nuclear/mitochondrial records stay multi", {
+  expect_equal(rb_extract_markers("Danio rerio 12S and 18S ribosomal RNA genes, partial sequence"),
+               "12S_partial;18S_partial")
+})
+
+test_that("unspecified nuclear rRNA falls back", {
+  expect_equal(rb_extract_markers("Some taxon nuclear ribosomal RNA gene, partial sequence"),
+               "nuclear_rRNA")
+})
 
 # ------------------------------------------------------------
 # rb_clean_sequence()
@@ -902,6 +951,10 @@ test_that("rb_simplify_seq_type simplifies marker labels correctly", {
   expect_equal(rb_simplify_seq_type("other_partial"), "other_unknown")
   expect_equal(rb_simplify_seq_type(NA), "other_unknown")
   expect_equal(rb_simplify_seq_type(""), "other_unknown")
+  expect_equal(rb_simplify_seq_type("18S_partial"), "18S")
+  expect_equal(rb_simplify_seq_type("28S_complete"), "28S")
+  expect_equal(rb_simplify_seq_type("18S_partial;28S_partial"), "multi_marker")
+  expect_equal(rb_simplify_seq_type("nuclear_rRNA"), "other_unknown")
 })
 
 test_that("rb_extract_completeness extracts completeness from marker labels", {
