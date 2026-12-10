@@ -9,6 +9,7 @@ slovenian_fish <- tribble(
   "Petromyzon marinus", "Petromyzontidae", "Petromyzontiformes", "Petromyzontida",
   "Eudontomyzon vladykovi", "Petromyzontidae", "Petromyzontiformes", "Petromyzontida",
   "Lampetra planeri", "Petromyzontidae", "Petromyzontiformes", "Petromyzontida",
+  "Lampetra zanandreai", "Petromyzontidae", "Petromyzontiformes", "Petromyzontida",
   
   # Acipenseriformes
   "Acipenser ruthenus", "Acipenseridae", "Acipenseriformes", "Actinopterygii",
@@ -21,52 +22,18 @@ slovenian_fish <- tribble(
   # Clupeiformes
   "Alosa immaculata", "Clupeidae", "Clupeiformes", "Actinopterygii",
   
+  # Cypriniformes: Acheilognathidae
+  "Rhodeus amarus", "Acheilognathidae", "Cypriniformes", "Actinopterygii",
+  
   # Cypriniformes: Cyprinidae
-  "Mylopharyngodon piceus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Rutilus rutilus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Rutilus virgo", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Rutilus aula", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Leuciscus leuciscus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Squalius cephalus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Squalius squalus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Squalius janae", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Leuciscus idus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Alburnus alburnus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Alburnus arborella", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Alburnus sarmaticus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Phoxinus lumaireul", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Phoxinus phoxinus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Ctenopharyngodon idella", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Scardinius erythrophthalmus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Leuciscus aspius", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Tinca tinca", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Chondrostoma nasus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Protochondrostoma genei", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Chondrostoma soetta", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Gobio obtusirostris", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Romanogobio vladykovi", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Romanogobio kesslerii", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Romanogobio uranoscopus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Romanogobio benacensis", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Pseudorasbora parva", "Cyprinidae", "Cypriniformes", "Actinopterygii",
   "Barbus barbus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
   "Barbus plebejus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
   "Barbus balcanicus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
   "Barbus caninus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Rhodeus amarus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Vimba vimba", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Abramis brama", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Ballerus sapa", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Ballerus ballerus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Blicca bjoerkna", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Alburnoides bipunctatus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Pelecus cultratus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
   "Carassius carassius", "Cyprinidae", "Cypriniformes", "Actinopterygii",
   "Carassius auratus", "Cyprinidae", "Cypriniformes", "Actinopterygii",
   "Carassius gibelio", "Cyprinidae", "Cypriniformes", "Actinopterygii",
   "Cyprinus carpio", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Hypophthalmichthys molitrix", "Cyprinidae", "Cypriniformes", "Actinopterygii",
-  "Hypophthalmichthys nobilis", "Cyprinidae", "Cypriniformes", "Actinopterygii",
   
   # Cypriniformes: Cobitidae
   "Cobitis elongatoides", "Cobitidae", "Cypriniformes", "Actinopterygii",
@@ -74,6 +41,53 @@ slovenian_fish <- tribble(
   "Cobitis elongata", "Cobitidae", "Cypriniformes", "Actinopterygii",
   "Sabanejewia balcanica", "Cobitidae", "Cypriniformes", "Actinopterygii",
   "Misgurnus fossilis", "Cobitidae", "Cypriniformes", "Actinopterygii",
+  
+  # Cypriniformes: Gobinidae
+  "Gobio obtusirostris", "Gobinidae", "Cypriniformes", "Actinopterygii",
+  "Romanogobio vladykovi", "Gobinidae", "Cypriniformes", "Actinopterygii",
+  "Romanogobio kesslerii", "Gobinidae", "Cypriniformes", "Actinopterygii",
+  "Romanogobio uranoscopus", "Gobinidae", "Cypriniformes", "Actinopterygii",
+  "Romanogobio benacensis", "Gobinidae", "Cypriniformes", "Actinopterygii",
+  "Pseudorasbora parva", "Gobinidae", "Cypriniformes", "Actinopterygii",
+  
+  # Cypriniformes: Leuciscidae
+  "Rutilus rutilus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Rutilus virgo", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Rutilus aula", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Leuciscus leuciscus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Squalius cephalus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Squalius squalus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Squalius janae", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Leuciscus idus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Alburnus alburnus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Alburnus arborella", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Alburnus sarmaticus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Phoxinus lumaireul", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Phoxinus phoxinus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Scardinius erythrophthalmus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Leuciscus aspius", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Chondrostoma nasus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Protochondrostoma genei", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Chondrostoma soetta", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Leucaspius delineatus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Telestes muticellus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Telestes souffia", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Vimba vimba", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Abramis brama", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Ballerus sapa", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Ballerus ballerus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Blicca bjoerkna", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Alburnoides bipunctatus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  "Pelecus cultratus", "Leuciscidae", "Cypriniformes", "Actinopterygii",
+  
+  # Cypriniformes: Tincidae
+  "Tinca tinca", "Tincidae", "Cypriniformes", "Actinopterygii",
+  
+  # Cypriniformes: Xenocyprididae
+  "Mylopharyngodon piceus", "Xenocyprididae", "Cypriniformes", "Actinopterygii",
+  "Ctenopharyngodon idella", "Xenocyprididae", "Cypriniformes", "Actinopterygii",
+  "Hypophthalmichthys molitrix", "Xenocyprididae", "Cypriniformes", "Actinopterygii",
+  "Hypophthalmichthys nobilis", "Xenocyprididae", "Cypriniformes", "Actinopterygii",
   
   # Cypriniformes: Nemacheilidae
   "Barbatula barbatula", "Nemacheilidae", "Cypriniformes", "Actinopterygii",
@@ -96,42 +110,48 @@ slovenian_fish <- tribble(
   "Salvelinus fontinalis", "Salmonidae", "Salmoniformes", "Actinopterygii",
   "Salvelinus umbla", "Salmonidae", "Salmoniformes", "Actinopterygii",
   "Hucho hucho", "Salmonidae", "Salmoniformes", "Actinopterygii",
-  "Coregonus lavaretus", "Coregonidae", "Salmoniformes", "Actinopterygii",
-  "Thymallus thymallus", "Thymallidae", "Salmoniformes", "Actinopterygii",
-  "Thymallus arcticus", "Thymallidae", "Salmoniformes", "Actinopterygii",
+  "Coregonus lavaretus", "Salmonidae", "Salmoniformes", "Actinopterygii",
+  "Thymallus thymallus", "Salmonidae", "Salmoniformes", "Actinopterygii",
+  "Thymallus aeliani", "Salmonidae", "Salmoniformes", "Actinopterygii",
   
   # Gadiformes
   "Lota lota", "Lotidae", "Gadiformes", "Actinopterygii",
   
   # Cyprinodontiformes
   "Gambusia holbrooki", "Poeciliidae", "Cyprinodontiformes", "Actinopterygii",
-  "Aphanius fasciatus", "Cyprinodontidae", "Cyprinodontiformes", "Actinopterygii",
+  "Aphanius fasciatus", "Aphaniidae", "Cyprinodontiformes", "Actinopterygii",
   
   # Gasterosteiformes
   "Gasterosteus gymnurus", "Gasterosteidae", "Gasterosteiformes", "Actinopterygii",
   "Gasterosteus aculeatus", "Gasterosteidae", "Gasterosteiformes", "Actinopterygii",
   
-  # Scorpaeniformes
-  "Cottus gobio", "Cottidae", "Scorpaeniformes", "Actinopterygii",
-  "Cottus metae", "Cottidae", "Scorpaeniformes", "Actinopterygii",
+  # Gobiiformes
+  "Padogobius bonelli", "Gobiidae", "Gobiiformes", "Actinopterygii",
+  "Knipowitschia panizzae", "Gobiidae", "Gobiiformes", "Actinopterygii",
+  "Ponticola kessleri", "Gobiidae", "Gobiiformes", "Actinopterygii",
+  "Neogobius fluviatilis", "Gobiidae", "Gobiiformes", "Actinopterygii",
+  "Neogobius melanostomus", "Gobiidae", "Gobiiformes", "Actinopterygii",
+  "Babka gymnotrachelus", "Gobiidae", "Gobiiformes", "Actinopterygii",
   
-  # Perciformes
-  "Padogobius bonelli", "Gobiidae", "Perciformes", "Actinopterygii",
-  "Knipowitschia panizzae", "Gobiidae", "Perciformes", "Actinopterygii",
-  "Ponticola kessleri", "Gobiidae", "Perciformes", "Actinopterygii",
-  "Neogobius fluviatilis", "Gobiidae", "Perciformes", "Actinopterygii",
-  "Neogobius melanostomus", "Gobiidae", "Perciformes", "Actinopterygii",
-  "Babka gymnotrachelus", "Gobiidae", "Perciformes", "Actinopterygii",
+  # Perciformes (Cottoidei)
+  "Cottus gobio", "Cottidae", "Perciformes", "Actinopterygii",
+  "Cottus metae", "Cottidae", "Perciformes", "Actinopterygii",
+  
+  # Perciformes (Percoidei)
   "Perca fluviatilis", "Percidae", "Perciformes", "Actinopterygii",
   "Sander lucioperca", "Percidae", "Perciformes", "Actinopterygii",
-  "Gymnocephalus cernuus", "Percidae", "Perciformes", "Actinopterygii",
+  "Gymnocephalus cernua", "Percidae", "Perciformes", "Actinopterygii",
   "Gymnocephalus baloni", "Percidae", "Perciformes", "Actinopterygii",
   "Gymnocephalus schraetser", "Percidae", "Perciformes", "Actinopterygii",
   "Zingel streber", "Percidae", "Perciformes", "Actinopterygii",
   "Zingel zingel", "Percidae", "Perciformes", "Actinopterygii",
-  "Micropterus salmoides", "Centrarchidae", "Perciformes", "Actinopterygii",
-  "Lepomis gibbosus", "Centrarchidae", "Perciformes", "Actinopterygii",
-  "Oreochromis niloticus", "Cichlidae", "Perciformes", "Actinopterygii"
+  
+  # Centrarchiformes
+  "Micropterus salmoides", "Centrarchidae", "Centrarchiformes", "Actinopterygii",
+  "Lepomis gibbosus", "Centrarchidae", "Centrarchiformes", "Actinopterygii",
+  
+  # Cichliformes
+  "Oreochromis niloticus", "Cichlidae", "Cichliformes", "Actinopterygii"
 ) %>%
   mutate(genus = sub(" .*", "", species)) %>%
   select(species, genus, family, order, class)
@@ -446,16 +466,17 @@ unique(sava_fish_fb$valid_name)
 si_fish_fb <- slovenian_fish |>
   mutate(valid_name = rfishbase::validate_names(species))
 ## check number of FB valid names
-length(unique(si_fish_fb$species))-length(unique(si_fish_fb$valid_name)) # 2 differences
+length(unique(si_fish_fb$species))-length(unique(si_fish_fb$valid_name)) # 3 differences
 ## find differences
 setdiff(unique(si_fish_fb$species), unique(si_fish_fb$valid_name))
 ## Rutilus aula -> Leucos aula
 ## Phoxinus lumaireul -> Phoxinus phoxinus (might not be correct)
+## Thymallus aeliani -> Thymallus thymallus (might not be correct)
 ## Gasterosteus gymnurus -> Gasterosteus aculeatus
-## Gymnocephalus cernuus -> Gymnocephalus cernua
 
 si_fish_fb |>
   mutate(species = case_when(species=="Phoxinus lumaireul"~"Phoxinus lumaireul",
+                             species=="Thymallus aeliani"~"Thymallus aeliani",
                              species!=valid_name~valid_name,
                              TRUE~species)) |>
   dplyr::select(species:class) |>
