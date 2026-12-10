@@ -314,7 +314,7 @@ rb_check_codons <- function(sequence, gene,
 
 #' @rdname rb_qc_checks
 #' @export
-rb_check_rrna_integrity <- function(sequence, gene, rrna_genes = c("12S", "16S"),
+rb_check_rrna_integrity <- function(sequence, gene, rrna_genes = c("12S", "16S", "18S", "28S"),
                                     min_length = 100L, max_ambiguous_frac = NULL) {
   comp <- rb_sequence_composition(sequence)
   
