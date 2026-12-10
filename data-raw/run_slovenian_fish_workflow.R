@@ -63,6 +63,7 @@ ncbi_parsed <- rb_parse_source_table(
 # BOLD uses "COI-5P". We pass the seq_type column to description_col 
 # so rb_simplify_seq_type() converts it to standard "COI".
 bold_raw$description <- bold_raw$seq_type
+bold_raw <- bold_raw[,-1]
 
 bold_parsed <- rb_parse_source_table(
   raw = bold_raw,
@@ -95,7 +96,6 @@ local_parsed <- rb_parse_source_table(
 )
 
 message(sprintf("Standardized: %d NCBI seqs, %d BOLD seqs, %d supplemental seqs.", nrow(ncbi_parsed), nrow(bold_parsed), nrow(local_parsed)))
-
 
 # ----------------------------------------------------------
 # STAGE 2: Integration & Ambiguity Resolution
