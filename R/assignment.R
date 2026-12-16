@@ -26,7 +26,10 @@
 #' @param makeblastdb Path to the `makeblastdb` executable.
 #' @param table_name Name of the reference table in the database (default `"reference_final"`).
 #' @param hits A data frame of assignment hits (output from `rb_assign_blastn` or `rb_exact_hits`).
-#' @param tie_bitscore Tolerance for bitscore ties.
+#' @param tie_bitscore Absolute floor for bitscore differences for ties (for short amplicons with low bitscores; defaults = `0`).
+#' @param tie_bitscore_frac Fraction of bitscore as a relative tie detection tolerance (default = `0.01`).
+#' @param tie_pident Tie threshold for percent identity as percentage points (default = `0.5`).
+#' @param tie_qcov Fraction of query coverage (qcov) as a relative tie detection tolerance (default = `0.05`).
 #' @param asvs A data frame of ASVs (output from `rb_read_fasta`).
 #' @param refs A data frame of reference sequences.
 #' @param path Path to a BLAST tabular output file or FASTA file.
@@ -94,48 +97,51 @@ rb_read_fasta <- function(path) {
 
 #' @rdname rb_assignment
 #' @export
-rb_score_assignments <- function(hits, min_identity = 99, min_coverage = 0.9,
-                                 tie_bitscore = 0) {
-  if (nrow(hits) == 0) {
-    return(data.frame())
-  }
+rb_score_assignments <- function(hits, min_identity = 97, min_coverage = 0.9, tie_bitscore = 0, tie_bitscore_frac = 0.01, tie_pident = 0.5, tie_qcov = 0.05) {
+  if (nrow(hits) == 0) return(data.frame())
   rb_required_columns(hits, c("asv_id", "species", "pident", "qcov", "scovs", "ccovs", "evalue", "bitscore", "bitscore_pb"))
   out <- lapply(split(hits, hits$asv_id), function(x) {
-    x <- x[order(-x$bitscore, -x$bitscore_pb, x$evalue, -x$ccovs, -x$pident), , drop = FALSE]
+    x <- x[order(-x$bitscore, -x$bitscore_pb, x$evalue, -x$qcov, -x$pident), , drop = FALSE]
     best <- x[1, , drop = FALSE]
+    bitscore_tol <- max(tie_bitscore, tie_bitscore_frac * best$bitscore)
     tied <- x[
-      x$bitscore >= best$bitscore[[1]] - tie_bitscore &
-        x$bitscore_pb == best$bitscore_pb[[1]] &
-        x$evalue == best$evalue[[1]] &
-        x$ccovs == best$ccovs[[1]] &
-        x$pident == best$pident[[1]],
+      x$bitscore >= best$bitscore - bitscore_tol &
+        x$pident >= best$pident - tie_pident &
+        x$qcov >= best$qcov - tie_qcov,
       ,
       drop = FALSE
     ]
     species <- sort(unique(tied$species))
-    all_metrics_identical <- length(species) > 1 &&
-      nrow(tied) > 1 &&
-      length(unique(paste(tied$bitscore, tied$bitscore_pb, tied$evalue, tied$ccovs, tied$pident))) == 1
-    if(length(species)==1){
-      status <- "unique"
-    } else if(all_metrics_identical){
-      status <- "check_full_tie"
+    genus <- sort(unique(tied$genus))
+    family <- sort(unique(tied$family))
+    status <- if(length(species) == 1){
+      "unique"
+    } else if(length(genus) == 1){
+      "ambiguous_in_genus"
     } else {
-      status <- "ambiguous"
+      m <- tied[, c("bitscore", "bitscore_pb", "evalue", "ccovs", "pident")]
+      ident <- all(apply(m, 2, function(v) diff(range(v)) <= 1e-8 * max(1, abs(mean(v)))))
+      if (ident) "check_full_tie" else "ambiguous"
     }
-    confidence <- if (status %in% c("ambiguous", "check_full_tie")) {
-      "ambiguous"
-    } else if (best$pident[[1]] >= min_identity && best$ccovs[[1]] >= min_coverage) {
+    others <- x[!x$species %in% species, , drop = FALSE]
+    margin <- if(nrow(others) > 0) best$bitscore - max(others$bitscore) else Inf
+    passes <- best$pident >= min_identity && best$qcov >= min_coverage
+    strong_margin <- margin >= bitscore_tol
+    confidence <- if(status == "unique" && passes && strong_margin) {
       "high"
-    } else {
+    } else if (status %in% c("unique", "ambiguous_in_genus") && passes){
+      "medium"
+    } else if (status == "unique") {
       "low"
+    } else {
+      "ambiguous"
     }
-    ties_out <- if(length(species)>1) paste(species, collapse = "|") else NA_character_
+    
     data.frame(
       asv_id = best$asv_id[[1]],
       species = paste(species, collapse = "|"),
-      genus = paste(sort(unique(tied$genus)), collapse = "|"),
-      family = paste(sort(unique(tied$family)), collapse = "|"),
+      genus = paste(genus, collapse = "|"),
+      family = paste(family, collapse = "|"),
       pident = best$pident[[1]],
       qcov = best$qcov[[1]],
       scovs = best$scovs[[1]],
@@ -146,7 +152,7 @@ rb_score_assignments <- function(hits, min_identity = 99, min_coverage = 0.9,
       n_best_species = length(species),
       assignment_status = status,
       confidence = confidence,
-      tie_taxa = ties_out,
+      tie_taxa = if (length(species) > 1) paste(species, collapse = "|") else NA_character_, 
       stringsAsFactors = FALSE
     )
   })
@@ -205,7 +211,7 @@ rb_parse_blast_tabular <- function(path) {
 
 #' @rdname rb_assignment
 #' @export
-rb_assign_blastn <- function(asv_fasta, refs, out_dir, min_identity, min_coverage, max_target_seqs = 100, blastn, makeblastdb) {
+rb_assign_blastn <- function(asv_fasta, refs, out_dir, min_identity = 97, min_coverage = 0.9, max_target_seqs = 100, blastn = "blastn", makeblastdb = "makeblastdb") {
   if (!nzchar(Sys.which(blastn))) {
     stop("BLASTN executable not found: ", blastn, ". Install BLAST+ or use method = 'exact'.", call. = FALSE)
   }
@@ -239,7 +245,7 @@ rb_assign_blastn <- function(asv_fasta, refs, out_dir, min_identity, min_coverag
 #' @rdname rb_assignment
 #' @export
 rb_assign_edna <- function(asv_fasta, con = NULL, db_path = NULL, marker = NULL, qc_flag = "pass",
-                           method = c("blastn", "exact"), min_identity = 99,
+                           method = c("blastn", "exact"), min_identity = 97,
                            min_coverage = 0.9, max_target_seqs = 100,
                            out_dir = tempfile("barcurateR_assign_"),
                            blastn = "blastn", makeblastdb = "makeblastdb",
