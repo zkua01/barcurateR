@@ -69,10 +69,12 @@ standardized schema used by downstream QC and curation functions.</p></li>
 <span><span class="fu">rb_extract_markers</span><span class="op">(</span></span>
 <span>  <span class="va">description</span>,</span>
 <span>  marker_patterns <span class="op">=</span> <span class="fu">rb_default_marker_patterns</span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  genome_pattern <span class="op">=</span> <span class="st">"complete genome|mitochondrion, complete genome|mitogenome"</span>,</span>
-<span>  multi_gene_pattern <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"genes for|gene for|and|;|,.*and|partial.*complete|"</span>,</span>
-<span>    <span class="st">"complete.*partial|complete.*complete|rrna.*rrna|"</span>, <span class="st">"rrna.*trna|trna.*rrna"</span><span class="op">)</span>,</span>
-<span>  other_gene_pattern <span class="op">=</span> <span class="st">"trna|transfer rna|nd[0-9]|atp[0-9]|nad[0-9]"</span></span>
+<span>  genome_pattern <span class="op">=</span> <span class="st">"complete genome|mitogenome|complete mitochondrial|complete mtdna"</span>,</span>
+<span>  multi_gene_pattern <span class="op">=</span> <span class="st">"genes for|gene for|rrna.*trna|trna.*rrna"</span>,</span>
+<span>  other_gene_pattern <span class="op">=</span> <span class="st">"trna|transfer rna"</span>,</span>
+<span>  mito_context <span class="op">=</span> <span class="st">"mitochondri|mtdna|mt-dna|\\bmt-"</span>,</span>
+<span>  nuclear_context <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"\\b18s\\b|\\b28s\\b|\\b26s\\b|nuclear|"</span>,</span>
+<span>    <span class="st">"internal transcribed|\\bits[12]\\b"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">rb_parse_source_table</span><span class="op">(</span></span>
@@ -112,6 +114,16 @@ records.</p></dd>
 <dt id="arg-other-gene-pattern">other_gene_pattern<a class="anchor" aria-label="anchor" href="#arg-other-gene-pattern"></a></dt>
 <dd><p>Regular expression identifying non-marker gene
 mentions such as tRNA, ND, or ATP genes.</p></dd>
+
+
+<dt id="arg-mito-context">mito_context<a class="anchor" aria-label="anchor" href="#arg-mito-context"></a></dt>
+<dd><p>Regular expression identifying mitochondrial
+flags from generic subunit phrases.</p></dd>
+
+
+<dt id="arg-nuclear-context">nuclear_context<a class="anchor" aria-label="anchor" href="#arg-nuclear-context"></a></dt>
+<dd><p>Regular expression identifying nuclear flags from
+generic subunit phrases.</p></dd>
 
 
 <dt id="arg-raw">raw<a class="anchor" aria-label="anchor" href="#arg-raw"></a></dt>

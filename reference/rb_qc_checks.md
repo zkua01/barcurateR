@@ -27,7 +27,7 @@ rb_check_codons(
 rb_check_rrna_integrity(
   sequence,
   gene,
-  rrna_genes = c("12S", "16S"),
+  rrna_genes = c("12S", "16S", "18S", "28S"),
   min_length = 100L,
   max_ambiguous_frac = NULL
 )

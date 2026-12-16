@@ -71,9 +71,12 @@ database using either exact sequence matching or BLASTn alignment.</p><ul><li><p
 <span></span>
 <span><span class="fu">rb_score_assignments</span><span class="op">(</span></span>
 <span>  <span class="va">hits</span>,</span>
-<span>  min_identity <span class="op">=</span> <span class="fl">99</span>,</span>
+<span>  min_identity <span class="op">=</span> <span class="fl">97</span>,</span>
 <span>  min_coverage <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  tie_bitscore <span class="op">=</span> <span class="fl">0</span></span>
+<span>  tie_bitscore <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  tie_bitscore_frac <span class="op">=</span> <span class="fl">0.01</span>,</span>
+<span>  tie_pident <span class="op">=</span> <span class="fl">0.5</span>,</span>
+<span>  tie_qcov <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">rb_exact_hits</span><span class="op">(</span><span class="va">asvs</span>, <span class="va">refs</span><span class="op">)</span></span>
@@ -84,11 +87,11 @@ database using either exact sequence matching or BLASTn alignment.</p><ul><li><p
 <span>  <span class="va">asv_fasta</span>,</span>
 <span>  <span class="va">refs</span>,</span>
 <span>  <span class="va">out_dir</span>,</span>
-<span>  <span class="va">min_identity</span>,</span>
-<span>  <span class="va">min_coverage</span>,</span>
+<span>  min_identity <span class="op">=</span> <span class="fl">97</span>,</span>
+<span>  min_coverage <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  max_target_seqs <span class="op">=</span> <span class="fl">100</span>,</span>
-<span>  <span class="va">blastn</span>,</span>
-<span>  <span class="va">makeblastdb</span></span>
+<span>  blastn <span class="op">=</span> <span class="st">"blastn"</span>,</span>
+<span>  makeblastdb <span class="op">=</span> <span class="st">"makeblastdb"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">rb_assign_edna</span><span class="op">(</span></span>
@@ -98,7 +101,7 @@ database using either exact sequence matching or BLASTn alignment.</p><ul><li><p
 <span>  marker <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  qc_flag <span class="op">=</span> <span class="st">"pass"</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"blastn"</span>, <span class="st">"exact"</span><span class="op">)</span>,</span>
-<span>  min_identity <span class="op">=</span> <span class="fl">99</span>,</span>
+<span>  min_identity <span class="op">=</span> <span class="fl">97</span>,</span>
 <span>  min_coverage <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  max_target_seqs <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>  out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"barcurateR_assign_"</span><span class="op">)</span>,</span>
@@ -136,7 +139,19 @@ database using either exact sequence matching or BLASTn alignment.</p><ul><li><p
 
 
 <dt id="arg-tie-bitscore">tie_bitscore<a class="anchor" aria-label="anchor" href="#arg-tie-bitscore"></a></dt>
-<dd><p>Tolerance for bitscore ties.</p></dd>
+<dd><p>Absolute floor for bitscore differences for ties (for short amplicons with low bitscores; defaults = <code>0</code>).</p></dd>
+
+
+<dt id="arg-tie-bitscore-frac">tie_bitscore_frac<a class="anchor" aria-label="anchor" href="#arg-tie-bitscore-frac"></a></dt>
+<dd><p>Fraction of bitscore as a relative tie detection tolerance (default = <code>0.01</code>).</p></dd>
+
+
+<dt id="arg-tie-pident">tie_pident<a class="anchor" aria-label="anchor" href="#arg-tie-pident"></a></dt>
+<dd><p>Tie threshold for percent identity as percentage points (default = <code>0.5</code>).</p></dd>
+
+
+<dt id="arg-tie-qcov">tie_qcov<a class="anchor" aria-label="anchor" href="#arg-tie-qcov"></a></dt>
+<dd><p>Fraction of query coverage (qcov) as a relative tie detection tolerance (default = <code>0.05</code>).</p></dd>
 
 
 <dt id="arg-asvs">asvs<a class="anchor" aria-label="anchor" href="#arg-asvs"></a></dt>

@@ -20,10 +20,12 @@ rb_default_marker_patterns()
 rb_extract_markers(
   description,
   marker_patterns = rb_default_marker_patterns(),
-  genome_pattern = "complete genome|mitochondrion, complete genome|mitogenome",
-  multi_gene_pattern = paste0("genes for|gene for|and|;|,.*and|partial.*complete|",
-    "complete.*partial|complete.*complete|rrna.*rrna|", "rrna.*trna|trna.*rrna"),
-  other_gene_pattern = "trna|transfer rna|nd[0-9]|atp[0-9]|nad[0-9]"
+  genome_pattern = "complete genome|mitogenome|complete mitochondrial|complete mtdna",
+  multi_gene_pattern = "genes for|gene for|rrna.*trna|trna.*rrna",
+  other_gene_pattern = "trna|transfer rna",
+  mito_context = "mitochondri|mtdna|mt-dna|\\bmt-",
+  nuclear_context = paste0("\\b18s\\b|\\b28s\\b|\\b26s\\b|nuclear|",
+    "internal transcribed|\\bits[12]\\b")
 )
 
 rb_parse_source_table(
@@ -58,6 +60,16 @@ rb_parse_source_table(
 
   Regular expression identifying non-marker gene mentions such as tRNA,
   ND, or ATP genes.
+
+- mito_context:
+
+  Regular expression identifying mitochondrial flags from generic
+  subunit phrases.
+
+- nuclear_context:
+
+  Regular expression identifying nuclear flags from generic subunit
+  phrases.
 
 - raw:
 
