@@ -15,9 +15,12 @@ rb_read_fasta(path)
 
 rb_score_assignments(
   hits,
-  min_identity = 99,
+  min_identity = 97,
   min_coverage = 0.9,
-  tie_bitscore = 0
+  tie_bitscore = 0,
+  tie_bitscore_frac = 0.01,
+  tie_pident = 0.5,
+  tie_qcov = 0.05
 )
 
 rb_exact_hits(asvs, refs)
@@ -28,11 +31,11 @@ rb_assign_blastn(
   asv_fasta,
   refs,
   out_dir,
-  min_identity,
-  min_coverage,
+  min_identity = 97,
+  min_coverage = 0.9,
   max_target_seqs = 100,
-  blastn,
-  makeblastdb
+  blastn = "blastn",
+  makeblastdb = "makeblastdb"
 )
 
 rb_assign_edna(
@@ -42,7 +45,7 @@ rb_assign_edna(
   marker = NULL,
   qc_flag = "pass",
   method = c("blastn", "exact"),
-  min_identity = 99,
+  min_identity = 97,
   min_coverage = 0.9,
   max_target_seqs = 100,
   out_dir = tempfile("barcurateR_assign_"),
@@ -67,7 +70,13 @@ rb_build_species_matrix(
 
 \item{min_coverage}{Minimum coverage threshold. In \code{rb_assign_blast()}, this is applied as a pre-filter on query coverage (\code{qcov}). In \code{rb_score_assignments()}, it is applied to combined coverage (\code{ccovs}) for high/low confidence assignment. Applied as a proportion (e.g., \code{0.9} for 90\%). Combined coverage is calculated as the geometric mean of query and subject coverage.}
 
-\item{tie_bitscore}{Tolerance for bitscore ties.}
+\item{tie_bitscore}{Absolute floor for bitscore differences for ties (for short amplicons with low bitscores; defaults = \code{0}).}
+
+\item{tie_bitscore_frac}{Fraction of bitscore as a relative tie detection tolerance (default = \code{0.01}).}
+
+\item{tie_pident}{Tie threshold for percent identity as percentage points (default = \code{0.5}).}
+
+\item{tie_qcov}{Fraction of query coverage (qcov) as a relative tie detection tolerance (default = \code{0.05}).}
 
 \item{asvs}{A data frame of ASVs (output from \code{rb_read_fasta}).}
 
