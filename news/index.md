@@ -1,5 +1,38 @@
 # Changelog
 
+## barcurateR 0.3.1
+
+### Changes
+
+#### `parse.r`
+
+- [`rb_default_marker_patterns()`](https://zkua01.github.io/barcurateR/reference/rb_parse_sources.md)
+  REGEX patterns updated to improve precision for categorizing sequence
+  markers.
+- Added context option for
+  [`rb_extract_markers()`](https://zkua01.github.io/barcurateR/reference/rb_parse_sources.md)
+  to use mitochondrial and nuclear sequence metadata to improve
+  classification of sequences.
+
+#### `qc.R`
+
+- [`rb_check_rrna_integrity()`](https://zkua01.github.io/barcurateR/reference/rb_qc_checks.md)
+  updated to include `18S` and `28S` as `rrna_genes` options.
+
+#### `assignment.R`
+
+*[`rb_score_assignments()`](https://zkua01.github.io/barcurateR/reference/rb_assignment.md)
+scoring logic updated to reflect more realistic assignment confidence.
+Current assignment result selection is sequentially based on 1) highest
+`bitscore`, 2) highest percent identity (`pident`), 3) query coverage
+(`qcov`). Ties are now determined based on relative (fractional)
+tolerance of `bitscore` and `qcov` along with threshold for `pident`.*
+Default `min_identity` for
+[`rb_assign_blastn()`](https://zkua01.github.io/barcurateR/reference/rb_assignment.md)
+and
+[`rb_assign_edna()`](https://zkua01.github.io/barcurateR/reference/rb_assignment.md)
+changed from `99` to `97`.
+
 ## barcurateR 0.3.0
 
 ### Key changes

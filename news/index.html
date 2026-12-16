@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">barcurateR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,27 @@
       <small>Source: <a href="https://github.com/zkua01/barcurateR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.1" id="barcurater-031">barcurateR 0.3.1<a class="anchor" aria-label="anchor" href="#barcurater-031"></a></h2>
+<div class="section level3">
+<h3 id="changes-0-3-1">Changes<a class="anchor" aria-label="anchor" href="#changes-0-3-1"></a></h3>
+<div class="section level4">
+<h4 id="parser-0-3-1"><code>parse.r</code><a class="anchor" aria-label="anchor" href="#parser-0-3-1"></a></h4>
+<ul><li>
+<code><a href="../reference/rb_parse_sources.html">rb_default_marker_patterns()</a></code> REGEX patterns updated to improve precision for categorizing sequence markers.</li>
+<li>Added context option for <code><a href="../reference/rb_parse_sources.html">rb_extract_markers()</a></code> to use mitochondrial and nuclear sequence metadata to improve classification of sequences.</li>
+</ul></div>
+<div class="section level4">
+<h4 id="qcr-0-3-1"><code>qc.R</code><a class="anchor" aria-label="anchor" href="#qcr-0-3-1"></a></h4>
+<ul><li>
+<code><a href="../reference/rb_qc_checks.html">rb_check_rrna_integrity()</a></code> updated to include <code>18S</code> and <code>28S</code> as <code>rrna_genes</code> options.</li>
+</ul></div>
+<div class="section level4">
+<h4 id="assignmentr-0-3-1"><code>assignment.R</code><a class="anchor" aria-label="anchor" href="#assignmentr-0-3-1"></a></h4>
+<p><em><code><a href="../reference/rb_assignment.html">rb_score_assignments()</a></code> scoring logic updated to reflect more realistic assignment confidence. Current assignment result selection is sequentially based on 1) highest <code>bitscore</code>, 2) highest percent identity (<code>pident</code>), 3) query coverage (<code>qcov</code>). Ties are now determined based on relative (fractional) tolerance of <code>bitscore</code> and <code>qcov</code> along with threshold for <code>pident</code>. </em> Default <code>min_identity</code> for <code><a href="../reference/rb_assignment.html">rb_assign_blastn()</a></code> and <code><a href="../reference/rb_assignment.html">rb_assign_edna()</a></code> changed from <code>99</code> to <code>97</code>.</p>
+</div>
+</div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="barcurater-030">barcurateR 0.3.0<a class="anchor" aria-label="anchor" href="#barcurater-030"></a></h2>
 <div class="section level3">
