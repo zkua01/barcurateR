@@ -45,7 +45,13 @@
 #'   in parallel where supported (only used if `run_barcode_gap = TRUE`).
 #' @param reference_table Name of the final reference table written to the
 #'   SQLite database. Default `"reference_final"`.
-#' @param qc_table Name of the QC table. Default `"qc_reference"`.
+#' @param qc_table Name of the QC table (first pass). Default `"qc_pass1"`.
+#' @param predictions_table Name of the ML classification predictions. Default 
+#'   `"ml_predictions"`.
+#' @param metrics_table Name of the ML classifier model metrics table. Default 
+#'   `"ml_metrics"`.
+#' @param confusion_table Name of the ML classifier model prediction confusion 
+#'   matrix. Default `"ml_confusion"`.
 #' @param barcode_gap_table Name of the barcode gap table. Default 
 #'   `"barcode_gap_metrics"` (only used if `run_barcode_gap = TRUE`).
 #' @param ambiguity_table Name of the ambiguity table. Default `"ambiguous_sequences"`.
@@ -71,9 +77,11 @@
 #'   \item{qc2}{Data frame after second-pass QC.}
 #'   \item{final_data}{Final curated data frame.}
 #'   \item{barcode_gap}{Barcode gap metrics, or `NULL`.}
+#'   \item{ml_predictions}{ML classification results, or `NULL`.}
+#'   \item{ml_metrics}{ML classifier model metrics, or `NULL`.}
+#'   \item{ml_confusion}{ML classifier model prediction confusion matrix, or `NULL`.}
 #'   \item{db_path}{Path to the SQLite database, or `NULL`.}
 #' }
-#'
 #' @details
 #' If `check_ambiguity = TRUE`, the wrapper checks whether the same sequence
 #' is assigned to multiple species before QC begins. Such ambiguities should
@@ -110,7 +118,10 @@ rb_curate_reference <- function(data,
                                 barcode_gap_min_seqs = 5,
                                 barcode_gap_parallel = FALSE,
                                 reference_table = "reference_final",
-                                qc_table = "qc_reference",
+                                qc_table = "qc_pass1",
+                                predictions_table = "ml_predictions",
+                                metrics_table = "ml_metrics",
+                                confusion_table = "ml_confusion",
                                 barcode_gap_table = "barcode_gap_metrics",
                                 ambiguity_table = "ambiguous_sequences",
                                 ambiguity_path = "ambiguous_sequences.csv",
@@ -127,7 +138,7 @@ rb_curate_reference <- function(data,
   
   if (isTRUE(check_ambiguity)){
     ambiguity_check <- rb_detect_ambiguity(data)
-    n_ambiguous <- sum(ambiguity_check$is_ambiguous)
+    n_ambiguous <- sum(ambiguity_check$is_ambiguous, na.rm = TRUE)
     
     if (n_ambiguous > 0) {
       msg <- sprintf("Input data contains %d ambiguous sequence(s) assigned to multiple species. Please resolve ambiguities before QC.", n_ambiguous)
@@ -169,8 +180,8 @@ rb_curate_reference <- function(data,
     keep_mask <- keep_mask & !qc1_data$is_contaminant
   }
   # Remove all numts
-  if ("is_numts" %in% names(qc1_data)) {
-    keep_mask <- keep_mask & !qc1_data$is_numts
+  if ("is_numt" %in% names(qc1_data)) {
+    keep_mask <- keep_mask & !qc1_data$is_numt
   }
   # Remove divergent sequences with known markers
   # divergent "other" sequences are kept for ML classification
@@ -180,7 +191,17 @@ rb_curate_reference <- function(data,
     keep_mask <- keep_mask & !(is_divergent & !is_unknown)
   }
   
-  qc1_filtered <- qc1_data[keep_mask,, drop = FALSE]
+  qc1_data$removed_pre_ml <- !keep_mask
+  qc1_data$removal_reason <- vapply(seq_len(nrow(qc1_data)), function(i){
+    r <- character(0)
+    if (isTRUE(qc1_data$is_contaminant[i])) r <- c(r, "contaminant")
+    if ("is_numt" %in% names(qc1_data) && isTRUE(qc1_data$is_numt[i])) r <- c(r, "numt")
+    if (!is.na(qc1_data$div_result[i]) && qc1_data$div_result[i] == "divergent" && !qc1_data$seq_type[i] %in% c("other", "other_unknown")) r <- c(r, "divergent")
+    paste(r, collapse = "|")
+  }, character(1))
+  qc1_data$removal_reason[!nzchar(qc1_data$removal_reason)] <- NA_character_
+  
+  qc1_filtered <- qc1_data[keep_mask, , drop = FALSE]
   n_removed_ml <- n_pre_ml - nrow(qc1_filtered)
   
   message(sprintf(
@@ -188,30 +209,30 @@ rb_curate_reference <- function(data,
     nrow(qc1_filtered), n_removed_ml, n_pre_ml
   ))
   
-  classifier_model <- NULL
-  qc2_data <- qc1_filtered
-  
   # ----------------------------------------------------------
   # STAGE 2: ML Classification (Optional)
   # ----------------------------------------------------------
+  
+  classifier_model <- NULL
+  predictions <- NULL
+  qc2_data <- qc1_filtered
+  
   if (isTRUE(run_classifier)) {
     message("\n>>> STAGE 2: ML Classification of 'other' sequences")
     
-    known_mask <- !qc1_data$seq_type %in% c("other", "other_unknown")
-    unknown_mask <- qc1_data$seq_type %in% c("other", "other_unknown")
+    known_mask <- !is.na(qc1_filtered$seq_type) & !qc1_filtered$seq_type %in% c("other", "other_unknown")
+    unknown_mask <- qc1_filtered$seq_type %in% c("other", "other_unknown")
     
-    known_table <- table(qc1_data$seq_type[known_mask])
+    known_table <- table(qc1_filtered$seq_type[known_mask])
     
-    if (
-      sum(known_mask) < 10 ||
-      sum(unknown_mask) == 0 ||
-      length(known_table) < 2 ||
-      any(known_table < 2)
-    ) {
+    if (sum(known_mask) < 10 ||
+        sum(unknown_mask) == 0 ||
+        length(known_table) < 2 ||
+        any(known_table < 2)) {
       message(
         "  -> Skipping ML classification. ",
-        "Need at least 10 known sequences, at least two marker classes, ",
-        "and at least two sequences per class."
+        "Need at least 10 known sequences, at least 2 marker classes, ",
+        "and at least 2 sequences per class."
       )
     } else {
       message(
@@ -222,7 +243,7 @@ rb_curate_reference <- function(data,
         )
       )
       
-      known_data <- qc1_data[known_mask, ]
+      known_data <- qc1_filtered[known_mask, , drop = FALSE]
       
       known_features <- rb_sequence_features(known_data$sequence)
       known_features$seq_type <- factor(known_data$seq_type)
@@ -238,14 +259,15 @@ rb_curate_reference <- function(data,
         
         message(sprintf("  -> Predicting %d unknown sequences...", sum(unknown_mask)))
         
-        unknown_data <- qc1_data[unknown_mask, ]
+        unknown_data <- qc1_filtered[unknown_mask, , drop = FALSE]
         
         predictions <- rb_classify_sequences(
-          classifier_model,
-          unknown_data,
-          confidence_threshold = confidence_threshold,
-          min_length = min_length
-        )
+          classifier_model, 
+          unknown_data, 
+          confidence_threshold = confidence_threshold, 
+          min_length = min_length)
+        
+        predictions$applied = FALSE
         
         high_conf_mask <- predictions$prediction_source == "ML_high_confidence"
         
@@ -259,10 +281,32 @@ rb_curate_reference <- function(data,
           qc2_data$seq_type[match_idx] <- updated_types[found]
         }
         
+        predictions$applied[high_conf_mask] <- found
         message(sprintf("  -> Successfully reclassified %d sequences.", sum(found)))
       }, error = function(e) {
         warning("ML classification failed: ", conditionMessage(e), call. = FALSE)
       })
+    }
+  }
+  
+  ml_metrics <- NULL
+  ml_confusion <- NULL
+  if (!is.null(classifier_model)) {
+    if (!is.null(classifier_model$metrics)) {
+      ml_metrics <- as.data.frame(classifier_model$metrics, stringsAsFactors = FALSE)
+    }
+    if (!is.null(classifier_model$conf_matrix)) {
+      tab <- classifier_model$conf_matrix$table
+      flat <- as.data.frame(as.table(tab), stringsAsFactors = FALSE)
+      dn <- tolower(names(dimnames(tab)))
+      if (length(dn) == 2L && all(nzchar(dn))) {
+        names(flat) <- c(dn[1], dn[2], "n")
+      } else {
+        names(flat) <- c("prediction", "truth", "n")
+      }
+      names(flat)[names(flat) == "prediction"] <- "predicted"
+      ml_confusion <- flat[, c("truth", "predicted", "n"), drop = FALSE]
+      ml_confusion$n <- as.integer(ml_confusion$n)
     }
   }
   
@@ -303,10 +347,16 @@ rb_curate_reference <- function(data,
     rb_required_taxonomy_columns(final_data)
   }
   
-  # Remove temporary row identifier before export
-  qc1_data$.curate_row_id <- NULL
-  qc2_data$.curate_row_id <- NULL
-  final_data$.curate_row_id <- NULL
+  names(qc1_data)[names(qc1_data) == ".curate_row_id"] <- "input_row_id"
+  if (!is.null(predictions)) {
+    names(predictions)[names(predictions) == ".curate_row_id"] <- "input_row_id"
+  }
+  if (!is.null(qc2_data)){
+    names(qc2_data)[names(qc2_data) == ".curate_row_id"] <- "input_row_id"
+  }
+  names(final_data)[names(final_data) == ".curate_row_id"] <- "input_row_id"
+  
+  predictions_db <- rb_prepare_predictions_table(predictions)
   
   barcode_gap_data <- NULL
   
@@ -340,13 +390,19 @@ rb_curate_reference <- function(data,
     rb_build_reference_db(
       path = db_path,
       reference_data = final_data,
-      qc_data = qc2_data,
+      qc_data = qc1_data,
       barcode_gap_data = barcode_gap_data,
       ambiguity_data = ambiguity_data,
+      predictions_data = predictions_db,
+      metrics_data = ml_metrics,
+      confusion_data = ml_confusion,
       reference_table = reference_table,
       qc_table = qc_table,
       barcode_gap_table = barcode_gap_table,
       ambiguity_table = ambiguity_table,
+      predictions_table = predictions_table,
+      metrics_table = metrics_table,
+      confusion_table = confusion_table,
       require_taxonomy = require_taxonomy
     )
     message(sprintf("  -> Database saved to: %s", db_path))
@@ -359,9 +415,13 @@ rb_curate_reference <- function(data,
   invisible(list(
     qc1 = qc1_data,
     classifier = classifier_model,
+    predictions = predictions,
     qc2 = qc2_data,
     final_data = final_data,
     barcode_gap = barcode_gap_data,
+    ml_predictions = predictions_db,
+    ml_metrics = ml_metrics,
+    ml_confusion = ml_confusion,
     db_path = db_path
   ))
 }
