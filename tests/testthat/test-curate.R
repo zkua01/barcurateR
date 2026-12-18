@@ -74,6 +74,12 @@ make_wrapper_taxonomy <- function(species) {
   )
 }
 
+skip_if_no_ml <- function() {
+  for (p in c("parsnip", "recipes", "workflows", "rsample", "yardstick", "ranger")) {
+    skip_if_not_installed(p)
+  }
+  skip_on_cran()
+}
 
 # ------------------------------------------------------------
 # Basic wrapper: no ML, no barcode gap
@@ -102,10 +108,16 @@ test_that("rb_curate_reference runs QC and exports SQLite without ML", {
   # QC flags should be compiled
   expect_true("qc_flag" %in% names(result$qc1))
   
-  # Temporary row ID should be removed
-  expect_false(".curate_row_id" %in% names(result$final_data))
-  expect_false(".curate_row_id" %in% names(result$qc1))
-  expect_false(".curate_row_id" %in% names(result$qc2))
+  # Row identifier is renamed to a provenance key, not dropped
+  for (nm in c("qc1", "qc2", "final_data")) {
+    expect_false(".curate_row_id" %in% names(result[[nm]]))
+    expect_true("input_row_id" %in% names(result[[nm]]))
+  }
+  
+  # No ML requested -> nothing ML-related returned or written
+  expect_null(result$predictions)
+  expect_null(result$ml_metrics)
+  expect_null(result$ml_confusion)
   
   # Taxonomy columns should be present
   expect_true("kingdom" %in% names(result$final_data))
@@ -115,11 +127,16 @@ test_that("rb_curate_reference runs QC and exports SQLite without ML", {
   expect_true(file.exists(db_path))
   
   con <- DBI::dbConnect(RSQLite::SQLite(), db_path)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
   tables <- DBI::dbListTables(con)
-  DBI::dbDisconnect(con)
   
-  expect_true("reference_final" %in% tables)
-  expect_true("qc_reference" %in% tables)
+  expect_true(all(c("reference_final", "qc_pass1") %in% tables))
+  expect_false(any(c("ml_predictions", "ml_metrics", "ml_confusion") %in% tables))
+  
+  n_qc <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM qc_pass1")$n
+  n_ref <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM reference_final")$n
+  expect_equal(n_qc, nrow(input_data))
+  expect_equal(n_ref, nrow(result$qc2))
 })
 
 
@@ -307,16 +324,152 @@ test_that("rb_curate_reference runs ML classification and updates seq_type", {
   # Classifier should have trained
   expect_false(is.null(result$classifier))
   
-  # In qc1, we had 5 "other" sequences
-  expect_equal(sum(result$qc1$seq_type == "other"), 5)
-  
-  # In qc2, at least some "other" sequences should have been reclassified
-  expect_true(sum(result$qc2$seq_type == "other") < 5)
+  expect_false(is.null(result$predictions))
+  expect_true("applied" %in% names(result$predictions))
+  expect_true(all(result$predictions$prediction_source %in%
+                    c("ML_high_confidence", "ML_low_confidence", "ML_too_short")))
+  # applied implies high confidence
+  expect_true(all(!result$predictions$applied |
+                    result$predictions$prediction_source == "ML_high_confidence"))
+  # exact link between predictions$applied and the qc1 -> qc2 change
+  unk <- c("other", "other_unknown")
+  expect_equal(sum(result$qc1$seq_type %in% unk) - sum(result$qc2$seq_type %in% unk),
+               sum(result$predictions$applied))
+  # pass-2 cbind must not duplicate columns
+  expect_equal(anyDuplicated(names(result$qc2)), 0L)
+  expect_equal(anyDuplicated(names(result$final_data)), 0L)
   
   # Temporary row ID should be removed
   expect_false(".curate_row_id" %in% names(result$final_data))
 })
 
+
+# ------------------------------------------------------------
+# ML Classifier archiving
+# ------------------------------------------------------------
+
+test_that("ML run archives predictions, metrics and confusion matrix", {
+  skip_if_no_ml(); skip_if_not_installed("RSQLite")
+  d <- make_wrapper_test_data(); tax <- make_wrapper_taxonomy(unique(d$species))
+  db <- tempfile(fileext = ".db")
+  r <- rb_curate_reference(d, taxonomy_table = tax, run_classifier = TRUE,
+                           classifier_trees = 100, db_path = db)
+  con <- DBI::dbConnect(RSQLite::SQLite(), db)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  expect_true(all(c("ml_predictions", "ml_metrics", "ml_confusion") %in% DBI::dbListTables(con)))
+  p <- DBI::dbReadTable(con, "ml_predictions")
+  expect_equal(nrow(p), nrow(r$predictions))
+  expect_true("seq_type_input" %in% names(p))
+  expect_false("sequence" %in% names(p))          # slim projection
+  expect_true(all(p$input_row_id %in% r$qc1$input_row_id))
+  cm <- DBI::dbReadTable(con, "ml_confusion")
+  expect_setequal(names(cm), c("truth", "predicted", "n"))
+  expect_equal(sum(cm$n), nrow(r$classifier$test_results))
+})
+
+test_that("min_length rejects unknowns as ML_too_short and applies nothing", {
+  skip_if_no_ml(); skip_if_not_installed("RSQLite")
+  d <- make_wrapper_test_data(); tax <- make_wrapper_taxonomy(unique(d$species))
+  db <- tempfile(fileext = ".db")
+  r <- rb_curate_reference(d, taxonomy_table = tax, run_classifier = TRUE,
+                           classifier_trees = 100, min_length = 1000, db_path = db)
+  expect_true(all(r$predictions$prediction_source == "ML_too_short"))
+  expect_true(all(r$predictions$final_type == "too_short"))
+  expect_false(any(r$predictions$applied))
+  expect_equal(sum(r$qc2$seq_type == "other"), 5)   # nothing reclassified
+  con <- DBI::dbConnect(RSQLite::SQLite(), db)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  expect_true(all(DBI::dbReadTable(con, "ml_predictions")$prediction_source == "ML_too_short"))
+})
+
+test_that("no ml_predictions table when the classifier guard skips ML", {
+  skip_if_not_installed("RSQLite")
+  d <- make_wrapper_test_data()
+  d$seq_type[d$seq_type == "other"] <- "COI"      # zero unknowns -> guard skips
+  tax <- make_wrapper_taxonomy(unique(d$species))
+  db <- tempfile(fileext = ".db")
+  expect_message(
+    r <- rb_curate_reference(d, taxonomy_table = tax, run_classifier = TRUE, db_path = db),
+    "Skipping ML classification"
+  )
+  expect_null(r$classifier); expect_null(r$predictions)
+  con <- DBI::dbConnect(RSQLite::SQLite(), db)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  tables <- DBI::dbListTables(con)
+  expect_true("reference_final" %in% tables)
+  expect_false("ml_predictions" %in% tables)
+})
+
+test_that("classifier failure does not abort the pipeline or the export", {
+  skip_if_no_ml(); skip_if_not_installed("RSQLite")
+  d <- make_wrapper_test_data(); tax <- make_wrapper_taxonomy(unique(d$species))
+  db <- tempfile(fileext = ".db")
+  testthat::local_mocked_bindings(
+    rb_train_classifier = function(...) stop("simulated training failure")
+  )
+  expect_warning(
+    r <- rb_curate_reference(d, taxonomy_table = tax, run_classifier = TRUE, db_path = db),
+    "ML classification failed"
+  )
+  expect_null(r$classifier); expect_null(r$predictions)
+  expect_true(file.exists(db))
+  con <- DBI::dbConnect(RSQLite::SQLite(), db)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  expect_false("ml_predictions" %in% DBI::dbListTables(con))
+})
+
+test_that("NUMT-flagged rows are removed pre-ML (regression: is_numts typo)", {
+  skip_if_not_installed("RSQLite")
+  d <- make_wrapper_test_data(); tax <- make_wrapper_taxonomy(unique(d$species))
+  numt_fa <- tempfile(fileext = ".fasta"); writeLines(">numt1\nACGTACGT", numt_fa)
+  db <- tempfile(fileext = ".db")
+  testthat::local_mocked_bindings(
+    rb_screen_numts = function(sequence, ...) c(TRUE, rep(FALSE, length(sequence) - 1L))
+  )
+  r <- rb_curate_reference(d, taxonomy_table = tax, numt_fasta = numt_fa,
+                           run_classifier = FALSE, db_path = db)
+  con <- DBI::dbConnect(RSQLite::SQLite(), db)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  qc_ids  <- DBI::dbReadTable(con, "qc_pass1")$input_row_id
+  ref_ids <- DBI::dbReadTable(con, "reference_final")$input_row_id
+  expect_equal(length(qc_ids), nrow(d))
+  expect_true(1L %in% qc_ids)        # retained in the audit table
+  expect_false(1L %in% ref_ids)      # removed from the curated table
+})
+
+test_that("qc_pass1 is a superset of reference_final and joins to ml_predictions", {
+  skip_if_no_ml(); skip_if_not_installed("RSQLite")
+  d <- make_wrapper_test_data(); tax <- make_wrapper_taxonomy(unique(d$species))
+  db <- tempfile(fileext = ".db")
+  rb_curate_reference(d, taxonomy_table = tax, run_classifier = TRUE,
+                      classifier_trees = 100, db_path = db)
+  con <- DBI::dbConnect(RSQLite::SQLite(), db)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  orphan <- DBI::dbGetQuery(con, "
+    SELECT COUNT(*) AS n FROM reference_final r
+    LEFT JOIN qc_pass1 q ON r.input_row_id = q.input_row_id
+    WHERE q.input_row_id IS NULL")$n
+  expect_equal(orphan, 0)
+  j <- DBI::dbGetQuery(con, "
+    SELECT COUNT(*) AS n FROM ml_predictions p
+    JOIN qc_pass1 q ON p.input_row_id = q.input_row_id")$n
+  expect_equal(j, DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM ml_predictions")$n)
+})
+
+test_that("rb_curate_reference respects custom ML table names", {
+  skip_if_no_ml(); skip_if_not_installed("RSQLite")
+  d <- make_wrapper_test_data(); tax <- make_wrapper_taxonomy(unique(d$species))
+  db <- tempfile(fileext = ".db")
+  rb_curate_reference(d, taxonomy_table = tax, run_classifier = TRUE,
+                      classifier_trees = 100, db_path = db,
+                      predictions_table = "my_preds", metrics_table = "my_metrics",
+                      confusion_table = "my_conf")
+  con <- DBI::dbConnect(RSQLite::SQLite(), db)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  tables <- DBI::dbListTables(con)
+  expect_true(all(c("my_preds", "my_metrics", "my_conf") %in% tables))
+  expect_false("ml_predictions" %in% tables)
+})
 
 # ------------------------------------------------------------
 # Barcode gap analysis branch
@@ -482,7 +635,7 @@ test_that("rb_curate_reference respects custom table names", {
   expect_true("my_reference" %in% tables)
   expect_true("my_qc" %in% tables)
   expect_false("reference_final" %in% tables)
-  expect_false("qc_reference" %in% tables)
+  expect_false("qc_pass1" %in% tables)
 })
 
 
@@ -517,8 +670,10 @@ test_that("new QC metadata survives the SQLite round-trip", {
   expect_true(all(new_cols %in% names(r$qc1)))
   con <- DBI::dbConnect(RSQLite::SQLite(), db)
   db_cols <- DBI::dbListFields(con, "reference_final")
+  qc_cols <- DBI::dbListFields(con, "qc_pass1")
   DBI::dbDisconnect(con)
   expect_true(all(new_cols %in% db_cols))   # catches db-write dropping unknown columns
+  expect_true(all(new_cols %in% qc_cols))
 })
 
 test_that("ambiguous-but-clean 12S reaches pass end-to-end", {

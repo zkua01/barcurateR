@@ -88,3 +88,36 @@ synthetic_orfs <- function(n_codons = 200L, seed = NULL) {
   }
   out
 }
+
+skip_if_no_ml <- function() {
+  for (p in c("parsnip", "recipes", "workflows", "rsample", "yardstick", "ranger")) {
+    skip_if_not_installed(p)
+  }
+  skip_on_cran()
+}
+
+make_ml_training_data <- function(n_per_class = 50, seed = 42, separable = TRUE) {
+  set.seed(seed)
+  len <- if (separable) {
+    c(rnorm(n_per_class, 200, 20), rnorm(n_per_class, 600, 50))
+  } else {
+    rnorm(2 * n_per_class, 400, 20)   # classes indistinguishable -> genuine uncertainty
+  }
+  data.frame(
+    seq_type   = rep(c("12S", "COI"), each = n_per_class),
+    length     = len,
+    gc_content = runif(2 * n_per_class, 0.3, 0.6),
+    at_content = runif(2 * n_per_class, 0.4, 0.7),
+    gc_skew    = runif(2 * n_per_class, -0.2, 0.2),
+    at_skew    = runif(2 * n_per_class, -0.2, 0.2),
+    stringsAsFactors = FALSE
+  )
+}
+
+train_test_model <- function(separable = TRUE, trees = 50) {
+  rb_train_classifier(
+    make_ml_training_data(separable = separable),
+    label_col = "seq_type", trees = trees,
+    mtry = 3, min_n = 2, prop = 0.7, seed = 42
+  )
+}

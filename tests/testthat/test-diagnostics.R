@@ -24,7 +24,7 @@ test_that("rb_source_coverage computes source coverage", {
   expect_true("source" %in% names(res))
 })
 
-test_that("rb_qc_summary prefers qc_reference table", {
+test_that("rb_qc_summary prefers qc_pass1 table", {
   con <- create_mock_db()
   on.exit(DBI::dbDisconnect(con), add = TRUE)
   
@@ -33,7 +33,7 @@ test_that("rb_qc_summary prefers qc_reference table", {
   expect_true("qc_flag" %in% names(res))
   expect_true("n_sequences" %in% names(res))
   
-  # Check counts from qc_reference
+  # Check counts from qc_pass1
   pass_count <- res$n_sequences[res$qc_flag == "pass"]
   expect_equal(sum(pass_count), 5)
 })
@@ -42,7 +42,7 @@ test_that("rb_qc_summary falls back to reference_final if qc table missing", {
   con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
   on.exit(DBI::dbDisconnect(con), add = TRUE)
   
-  # Only write reference_final, no qc_reference
+  # Only write reference_final, no qc_pass1
   ref_data <- data.frame(
     species = "Sp A",
     sequence = "ACGT",

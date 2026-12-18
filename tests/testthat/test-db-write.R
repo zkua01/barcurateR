@@ -5,7 +5,7 @@
 #
 # Updated to use generic table names:
 #   reference_final
-#   qc_reference
+#   qc_pass1
 #   barcode_gap_metrics
 #   ambiguous_sequences
 #
@@ -64,6 +64,35 @@ make_ambiguity_data <- function() {
   )
 }
 
+make_raw_predictions <- function(){
+  data.frame(
+    .curate_row_id = 1:2,
+    unique_code = c("seq_00001", "seq_00002"),
+    species = c("Sp_a", "Sp_b"),
+    seq_type = c("other", "other_unknown"),
+    sequence = c("ACGT", "TTTT"),
+    is_contaminant = c(FALSE, FALSE),
+    qc_flag = c("pass", "pass"),
+    predicted_class = c("COI", "12S"),
+    confidence_score = c(0.9, 0.5),
+    final_type = c("COI", "low_conf"),
+    prediction_source = c("ML_high_confidence", "ML_low_confidence"),
+    applied = c(TRUE, FALSE),
+    stringsAsFactors = FALSE, 
+    check.names = FALSE
+  )
+}
+
+make_metrics_data <- function() {
+  data.frame(.metric = c("accuracy", "kap"), .estimator = "multiclass",
+             .estimate = c(0.9, 0.8), stringsAsFactors = FALSE)
+}
+
+make_confusion_data <- function() {
+  data.frame(truth = c("COI", "COI", "12S", "12S"),
+             predicted = c("COI", "12S", "COI", "12S"),
+             n = c(8L, 1L, 2L, 9L), stringsAsFactors = FALSE)
+}
 
 # ------------------------------------------------------------
 # rb_prepare_for_sqlite()
@@ -235,7 +264,7 @@ test_that("rb_write_reference_table errors without full taxonomy", {
 # rb_write_qc_table()
 # ------------------------------------------------------------
 
-test_that("rb_write_qc_table writes to qc_reference by default", {
+test_that("rb_write_qc_table writes to qc_pass1 by default", {
   
   con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
   on.exit(DBI::dbDisconnect(con), add = TRUE)
@@ -244,9 +273,9 @@ test_that("rb_write_qc_table writes to qc_reference by default", {
   
   rb_write_qc_table(con, qc_data)
   
-  expect_true("qc_reference" %in% DBI::dbListTables(con))
+  expect_true("qc_pass1" %in% DBI::dbListTables(con))
   
-  out <- DBI::dbReadTable(con, "qc_reference")
+  out <- DBI::dbReadTable(con, "qc_pass1")
   expect_equal(nrow(out), 2)
 })
 
@@ -264,7 +293,7 @@ test_that("rb_write_qc_table adds qc_flag if missing", {
   
   rb_write_qc_table(con, qc_no_flag)
   
-  out <- DBI::dbReadTable(con, "qc_reference")
+  out <- DBI::dbReadTable(con, "qc_pass1")
   expect_true("qc_flag" %in% names(out))
   expect_equal(out$qc_flag, "pass")
 })
@@ -323,6 +352,74 @@ test_that("rb_write_ambiguity_table writes to ambiguous_sequences by default", {
   expect_equal(nrow(out), 2)
 })
 
+# ------------------------------------------------------------
+# rb_prepare_predictions_table()
+# ------------------------------------------------------------
+
+test_that("rb_prepare_predictions_table returns NULL for NULL / non-data-frame", {
+  expect_null(rb_prepare_predictions_table(NULL))
+  expect_null(rb_prepare_predictions_table(list(a = 1)))
+})
+
+test_that("rb_prepare_predictions_table keeps only the audit whitelist", {
+  raw <- make_raw_predictions()
+  out <- rb_prepare_predictions_table(raw)
+  expect_setequal(names(out), c(
+    "input_row_id", "unique_code", "species", "seq_type_input",
+    "predicted_class", "confidence_score", "final_type",
+    "prediction_source", "applied"
+  ))
+  expect_false(any(c("sequence", "qc_flag", "is_contaminant") %in% names(out)))
+  expect_equal(nrow(out), nrow(raw))
+})
+
+test_that("rb_prepare_predictions_table renames seq_type and is idempotent", {
+  out <- rb_prepare_predictions_table(make_raw_predictions())
+  expect_true("seq_type_input" %in% names(out))
+  expect_false("seq_type" %in% names(out))
+  expect_false(".curate_row_id" %in% names(out))
+  expect_equal(rb_prepare_predictions_table(out), out)   # already-renamed input
+})
+
+test_that("rb_prepare_predictions_table tolerates a missing applied column", {
+  raw <- make_raw_predictions(); raw$applied <- NULL
+  expect_false("applied" %in% names(rb_prepare_predictions_table(raw)))
+})
+
+# ------------------------------------------------------------
+# rb_write_predictions_table()
+# ------------------------------------------------------------
+
+test_that("rb_write_predictions_table skips when data is NULL", {
+  con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  expect_message(res <- rb_write_predictions_table(con, NULL), "skipping")
+  expect_false(res)
+  expect_false("ml_predictions" %in% DBI::dbListTables(con))
+})
+
+test_that("rb_write_predictions_table writes ml_predictions by default", {
+  con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  rb_write_predictions_table(con, rb_prepare_predictions_table(make_raw_predictions()))
+  out <- DBI::dbReadTable(con, "ml_predictions")
+  expect_equal(nrow(out), 2)
+  expect_true(all(c("input_row_id", "seq_type_input", "applied") %in% names(out)))
+})
+
+test_that("rb_write_predictions_table drops list columns with a warning", {
+  con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  d <- rb_prepare_predictions_table(make_raw_predictions()); d$bad <- list(1:2)
+  expect_warning(rb_write_predictions_table(con, d), "list column")
+  expect_false("bad" %in% names(DBI::dbReadTable(con, "ml_predictions")))
+})
+
+test_that("rb_write_predictions_table errors on non-data-frame input", {
+  con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  expect_error(rb_write_predictions_table(con, 42), "data frame")
+})
 
 # ------------------------------------------------------------
 # rb_build_reference_db()
@@ -347,7 +444,7 @@ test_that("rb_build_reference_db creates a SQLite file with all tables", {
   DBI::dbDisconnect(con)
   
   expect_true("reference_final" %in% tables)
-  expect_true("qc_reference" %in% tables)
+  expect_true("qc_pass1" %in% tables)
   expect_true("barcode_gap_metrics" %in% tables)
   expect_true("ambiguous_sequences" %in% tables)
 })
@@ -367,11 +464,22 @@ test_that("rb_build_reference_db works with only reference data", {
   DBI::dbDisconnect(con)
   
   expect_true("reference_final" %in% tables)
-  expect_false("qc_reference" %in% tables)
+  expect_false("qc_pass1" %in% tables)
   expect_false("barcode_gap_metrics" %in% tables)
   expect_false("ambiguous_sequences" %in% tables)
+  expect_false("ml_predictions" %in% tables)
+  expect_false("ml_metrics" %in% tables)
+  expect_false("ml_confusion" %in% tables)
 })
 
+test_that("rb_write_qc_table does not filter non-pass rows", {
+  con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  rb_write_qc_table(con, make_qc_data())
+  out <- DBI::dbReadTable(con, "qc_pass1")
+  expect_equal(nrow(out), 2)
+  expect_true("contaminant" %in% out$qc_flag)
+})
 
 test_that("rb_build_reference_db respects custom table names", {
   
@@ -392,7 +500,7 @@ test_that("rb_build_reference_db respects custom table names", {
   expect_true("my_reference" %in% tables)
   expect_true("my_qc" %in% tables)
   expect_false("reference_final" %in% tables)
-  expect_false("qc_reference" %in% tables)
+  expect_false("qc_pass1" %in% tables)
 })
 
 
@@ -431,4 +539,43 @@ test_that("rb_build_reference_db allows missing taxonomy when require_taxonomy =
       require_taxonomy = FALSE
     )
   )
+})
+
+test_that("rb_build_reference_db writes ML tables when supplied", {
+  db_path <- tempfile(fileext = ".db")
+  rb_build_reference_db(
+    path = db_path, reference_data = make_reference_data(),
+    qc_data = make_qc_data(),
+    predictions_data = rb_prepare_predictions_table(make_raw_predictions()),
+    metrics_data = make_metrics_data(), confusion_data = make_confusion_data()
+  )
+  con <- DBI::dbConnect(RSQLite::SQLite(), db_path)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  expect_true(all(c("ml_predictions", "ml_metrics", "ml_confusion") %in% DBI::dbListTables(con)))
+  expect_equal(sum(DBI::dbReadTable(con, "ml_confusion")$n), 20)
+})
+
+test_that("rb_build_reference_db respects custom ML table names", {
+  db_path <- tempfile(fileext = ".db")
+  rb_build_reference_db(
+    path = db_path, reference_data = make_reference_data(),
+    predictions_data = rb_prepare_predictions_table(make_raw_predictions()),
+    metrics_data = make_metrics_data(), confusion_data = make_confusion_data(),
+    predictions_table = "my_preds", metrics_table = "my_metrics",
+    confusion_table = "my_conf"
+  )
+  con <- DBI::dbConnect(RSQLite::SQLite(), db_path)
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  tables <- DBI::dbListTables(con)
+  expect_true(all(c("my_preds", "my_metrics", "my_conf") %in% tables))
+  expect_false("ml_predictions" %in% tables)
+})
+
+test_that("rb_build_reference_db returns the normalized path invisibly", {
+  db_path <- tempfile(fileext = ".db")
+  out <- withVisible(rb_build_reference_db(path = db_path,
+                                           reference_data = make_reference_data()))
+  expect_false(out$visible)
+  expect_equal(normalizePath(out$value, winslash = "/"),
+               normalizePath(db_path, winslash = "/"))
 })

@@ -242,7 +242,7 @@ test_that("realistic fixture can be standardized, curated, and written to SQLite
   
   expect_s3_class(tables, "data.frame")
   expect_true("reference_final" %in% tables$table)
-  expect_true("qc_reference" %in% tables$table)
+  expect_true("qc_pass1" %in% tables$table)
   
   # ----------------------------------------------------------
   # 11. Legacy query compatibility
