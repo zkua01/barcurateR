@@ -35,7 +35,10 @@ rb_curate_reference(
   barcode_gap_min_seqs = 5,
   barcode_gap_parallel = FALSE,
   reference_table = "reference_final",
-  qc_table = "qc_reference",
+  qc_table = "qc_pass1",
+  predictions_table = "ml_predictions",
+  metrics_table = "ml_metrics",
+  confusion_table = "ml_confusion",
   barcode_gap_table = "barcode_gap_metrics",
   ambiguity_table = "ambiguous_sequences",
   ambiguity_path = "ambiguous_sequences.csv",
@@ -133,7 +136,20 @@ rb_curate_reference(
 
 - qc_table:
 
-  Name of the QC table. Default `"qc_reference"`.
+  Name of the QC table (first pass). Default `"qc_pass1"`.
+
+- predictions_table:
+
+  Name of the ML classification predictions. Default `"ml_predictions"`.
+
+- metrics_table:
+
+  Name of the ML classifier model metrics table. Default `"ml_metrics"`.
+
+- confusion_table:
+
+  Name of the ML classifier model prediction confusion matrix. Default
+  `"ml_confusion"`.
 
 - barcode_gap_table:
 
@@ -202,6 +218,18 @@ An invisible list containing:
 - barcode_gap:
 
   Barcode gap metrics, or `NULL`.
+
+- ml_predictions:
+
+  ML classification results, or `NULL`.
+
+- ml_metrics:
+
+  ML classifier model metrics, or `NULL`.
+
+- ml_confusion:
+
+  ML classifier model prediction confusion matrix, or `NULL`.
 
 - db_path:
 

@@ -46,6 +46,7 @@ Connect to, read from, and write to the SQLite database.
   [`rb_write_qc_table()`](https://zkua01.github.io/barcurateR/reference/rb_write_db.md)
   [`rb_write_barcode_gap_table()`](https://zkua01.github.io/barcurateR/reference/rb_write_db.md)
   [`rb_write_ambiguity_table()`](https://zkua01.github.io/barcurateR/reference/rb_write_db.md)
+  [`rb_write_predictions_table()`](https://zkua01.github.io/barcurateR/reference/rb_write_db.md)
   [`rb_build_reference_db()`](https://zkua01.github.io/barcurateR/reference/rb_write_db.md)
   : Write curated reference data to a SQLite database
 - [`rb_yzfishdb_release()`](https://zkua01.github.io/barcurateR/reference/rb_db_install.md)

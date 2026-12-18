@@ -30,7 +30,7 @@ rb_write_reference_table(
   require_taxonomy = TRUE
 )
 
-rb_write_qc_table(con, data, table_name = "qc_reference", overwrite = TRUE)
+rb_write_qc_table(con, data, table_name = "qc_pass1", overwrite = TRUE)
 
 rb_write_barcode_gap_table(
   con,
@@ -46,6 +46,13 @@ rb_write_ambiguity_table(
   overwrite = TRUE
 )
 
+rb_write_predictions_table(
+  con,
+  data,
+  table_name = "ml_predictions",
+  overwrite = TRUE
+)
+
 rb_build_reference_db(
   path,
   reference_data,
@@ -53,11 +60,17 @@ rb_build_reference_db(
   barcode_gap_data = NULL,
   ambiguity_data = NULL,
   reference_table = "reference_final",
-  qc_table = "qc_reference",
+  qc_table = "qc_pass1",
   barcode_gap_table = "barcode_gap_metrics",
   ambiguity_table = "ambiguous_sequences",
   overwrite = TRUE,
-  require_taxonomy = TRUE
+  require_taxonomy = TRUE,
+  predictions_data = NULL,
+  metrics_data = NULL,
+  confusion_data = NULL,
+  predictions_table = "ml_predictions",
+  metrics_table = "ml_metrics",
+  confusion_table = "ml_confusion"
 )
 ```
 
@@ -107,19 +120,47 @@ rb_build_reference_db(
 
 - reference_table:
 
-  Name for the reference table (default `"reference_final"`).
+  Name for the reference table. Ddefault `"reference_final"`.
 
 - qc_table:
 
-  Name for the QC table (default `"qc_reference"`).
+  Name for the QC table (first pass). Default `"qc_pass1"`.
 
 - barcode_gap_table:
 
-  Name for the barcode gap table (default `"barcode_gap_metrics"`).
+  Name for the barcode gap table. Default `"barcode_gap_metrics"`.
 
 - ambiguity_table:
 
-  Name for the ambiguity table (default `"ambiguous_sequences"`).
+  Name for the ambiguity table. Default `"ambiguous_sequences"`.
+
+- predictions_data:
+
+  Optional data frame of ML classification prediction result.
+
+- metrics_data:
+
+  Optional data frame of ML classification model metrics.
+
+- confusion_data:
+
+  Optional data frame of ML classification model prediction confusion
+  matrix.
+
+- predictions_table:
+
+  Name for ML classification prediction result. Default
+  `"ml_predictions"`.
+
+- metrics_table:
+
+  Name for ML classification model metrics table. Default
+  `"ml_metrics"`.
+
+- confusion_table:
+
+  Name for ML classification model prediction confusion matrix. Default
+  `"ml_confusion"`.
 
 ## Value
 
@@ -133,13 +174,13 @@ rb_build_reference_db(
 
 The default table names are:
 
-|                     |                       |
-|---------------------|-----------------------|
-| Table               | Default name          |
-| Reference sequences | `reference_final`     |
-| QC results          | `qc_reference`        |
-| Barcode gap metrics | `barcode_gap_metrics` |
-| Ambiguity archive   | `ambiguous_sequences` |
+|                         |                       |
+|-------------------------|-----------------------|
+| Table                   | Default name          |
+| Reference sequences     | `reference_final`     |
+| QC results (first pass) | `qc_pass1`            |
+| Barcode gap metrics     | `barcode_gap_metrics` |
+| Ambiguity archive       | `ambiguous_sequences` |
 
 Before writing, the function automatically ensures that the following
 columns exist (adding defaults where missing):

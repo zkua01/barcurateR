@@ -39,7 +39,7 @@ rb_read_ambiguity(): Reads ambiguity records from a CSV file.
 
     <a class="navbar-brand me-2" href="../index.html">barcurateR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -86,11 +86,7 @@ issues before using the database for taxonomic assignment.</p>
 <span></span>
 <span><span class="fu">rb_source_coverage</span><span class="op">(</span><span class="va">con</span>, table_name <span class="op">=</span> <span class="st">"reference_final"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">rb_qc_summary</span><span class="op">(</span></span>
-<span>  <span class="va">con</span>,</span>
-<span>  table_name <span class="op">=</span> <span class="st">"reference_final"</span>,</span>
-<span>  qc_table_name <span class="op">=</span> <span class="st">"qc_reference"</span></span>
-<span><span class="op">)</span></span>
+<span><span class="fu">rb_qc_summary</span><span class="op">(</span><span class="va">con</span>, table_name <span class="op">=</span> <span class="st">"reference_final"</span>, qc_table_name <span class="op">=</span> <span class="st">"qc_pass1"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">rb_barcode_gap</span><span class="op">(</span></span>
 <span>  <span class="va">con</span>,</span>
@@ -124,7 +120,7 @@ or <code>"order"</code>. Default <code>"species"</code>.</p></dd>
 
 
 <dt id="arg-qc-table-name">qc_table_name<a class="anchor" aria-label="anchor" href="#arg-qc-table-name"></a></dt>
-<dd><p>Name of the QC table to query (default <code>"qc_reference"</code>).</p></dd>
+<dd><p>Name of the QC table to query (default <code>"qc_pass1"</code>).</p></dd>
 
 
 <dt id="arg-species">species<a class="anchor" aria-label="anchor" href="#arg-species"></a></dt>

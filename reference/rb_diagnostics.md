@@ -32,11 +32,7 @@ rb_marker_coverage(con, rank = "species", table_name = "reference_final")
 
 rb_source_coverage(con, table_name = "reference_final")
 
-rb_qc_summary(
-  con,
-  table_name = "reference_final",
-  qc_table_name = "qc_reference"
-)
+rb_qc_summary(con, table_name = "reference_final", qc_table_name = "qc_pass1")
 
 rb_barcode_gap(
   con,
@@ -69,7 +65,7 @@ rb_read_ambiguity(path = NULL, action = NULL)
 
 - qc_table_name:
 
-  Name of the QC table to query (default `"qc_reference"`).
+  Name of the QC table to query (default `"qc_pass1"`).
 
 - species:
 

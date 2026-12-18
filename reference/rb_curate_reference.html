@@ -25,7 +25,7 @@ Optional SQLite database export.
 
     <a class="navbar-brand me-2" href="../index.html">barcurateR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,7 +81,10 @@ the full reference database curation pipeline:</p><ol><li><p>First-pass quality 
 <span>  barcode_gap_min_seqs <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  barcode_gap_parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  reference_table <span class="op">=</span> <span class="st">"reference_final"</span>,</span>
-<span>  qc_table <span class="op">=</span> <span class="st">"qc_reference"</span>,</span>
+<span>  qc_table <span class="op">=</span> <span class="st">"qc_pass1"</span>,</span>
+<span>  predictions_table <span class="op">=</span> <span class="st">"ml_predictions"</span>,</span>
+<span>  metrics_table <span class="op">=</span> <span class="st">"ml_metrics"</span>,</span>
+<span>  confusion_table <span class="op">=</span> <span class="st">"ml_confusion"</span>,</span>
 <span>  barcode_gap_table <span class="op">=</span> <span class="st">"barcode_gap_metrics"</span>,</span>
 <span>  ambiguity_table <span class="op">=</span> <span class="st">"ambiguous_sequences"</span>,</span>
 <span>  ambiguity_path <span class="op">=</span> <span class="st">"ambiguous_sequences.csv"</span>,</span>
@@ -181,7 +184,22 @@ SQLite database. Default <code>"reference_final"</code>.</p></dd>
 
 
 <dt id="arg-qc-table">qc_table<a class="anchor" aria-label="anchor" href="#arg-qc-table"></a></dt>
-<dd><p>Name of the QC table. Default <code>"qc_reference"</code>.</p></dd>
+<dd><p>Name of the QC table (first pass). Default <code>"qc_pass1"</code>.</p></dd>
+
+
+<dt id="arg-predictions-table">predictions_table<a class="anchor" aria-label="anchor" href="#arg-predictions-table"></a></dt>
+<dd><p>Name of the ML classification predictions. Default
+<code>"ml_predictions"</code>.</p></dd>
+
+
+<dt id="arg-metrics-table">metrics_table<a class="anchor" aria-label="anchor" href="#arg-metrics-table"></a></dt>
+<dd><p>Name of the ML classifier model metrics table. Default
+<code>"ml_metrics"</code>.</p></dd>
+
+
+<dt id="arg-confusion-table">confusion_table<a class="anchor" aria-label="anchor" href="#arg-confusion-table"></a></dt>
+<dd><p>Name of the ML classifier model prediction confusion
+matrix. Default <code>"ml_confusion"</code>.</p></dd>
 
 
 <dt id="arg-barcode-gap-table">barcode_gap_table<a class="anchor" aria-label="anchor" href="#arg-barcode-gap-table"></a></dt>
@@ -244,6 +262,15 @@ table to contain full kingdom-to-species taxonomy.</p></dd>
 
 <dt>barcode_gap</dt>
 <dd><p>Barcode gap metrics, or <code>NULL</code>.</p></dd>
+
+<dt>ml_predictions</dt>
+<dd><p>ML classification results, or <code>NULL</code>.</p></dd>
+
+<dt>ml_metrics</dt>
+<dd><p>ML classifier model metrics, or <code>NULL</code>.</p></dd>
+
+<dt>ml_confusion</dt>
+<dd><p>ML classifier model prediction confusion matrix, or <code>NULL</code>.</p></dd>
 
 <dt>db_path</dt>
 <dd><p>Path to the SQLite database, or <code>NULL</code>.</p></dd>

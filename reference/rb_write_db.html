@@ -29,7 +29,7 @@ rb_write_ambiguity_table(): Writes the pre-QC ambiguity archive.
 
     <a class="navbar-brand me-2" href="../index.html">barcurateR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,7 +78,7 @@ file and writes all supplied tables in a single call.</p></li>
 <span>  require_taxonomy <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">rb_write_qc_table</span><span class="op">(</span><span class="va">con</span>, <span class="va">data</span>, table_name <span class="op">=</span> <span class="st">"qc_reference"</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu">rb_write_qc_table</span><span class="op">(</span><span class="va">con</span>, <span class="va">data</span>, table_name <span class="op">=</span> <span class="st">"qc_pass1"</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">rb_write_barcode_gap_table</span><span class="op">(</span></span>
 <span>  <span class="va">con</span>,</span>
@@ -94,6 +94,13 @@ file and writes all supplied tables in a single call.</p></li>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
+<span><span class="fu">rb_write_predictions_table</span><span class="op">(</span></span>
+<span>  <span class="va">con</span>,</span>
+<span>  <span class="va">data</span>,</span>
+<span>  table_name <span class="op">=</span> <span class="st">"ml_predictions"</span>,</span>
+<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span></span>
 <span><span class="fu">rb_build_reference_db</span><span class="op">(</span></span>
 <span>  <span class="va">path</span>,</span>
 <span>  <span class="va">reference_data</span>,</span>
@@ -101,11 +108,17 @@ file and writes all supplied tables in a single call.</p></li>
 <span>  barcode_gap_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ambiguity_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reference_table <span class="op">=</span> <span class="st">"reference_final"</span>,</span>
-<span>  qc_table <span class="op">=</span> <span class="st">"qc_reference"</span>,</span>
+<span>  qc_table <span class="op">=</span> <span class="st">"qc_pass1"</span>,</span>
 <span>  barcode_gap_table <span class="op">=</span> <span class="st">"barcode_gap_metrics"</span>,</span>
 <span>  ambiguity_table <span class="op">=</span> <span class="st">"ambiguous_sequences"</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  require_taxonomy <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  require_taxonomy <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  predictions_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  metrics_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  confusion_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  predictions_table <span class="op">=</span> <span class="st">"ml_predictions"</span>,</span>
+<span>  metrics_table <span class="op">=</span> <span class="st">"ml_metrics"</span>,</span>
+<span>  confusion_table <span class="op">=</span> <span class="st">"ml_confusion"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -156,19 +169,47 @@ before writing. Default <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-reference-table">reference_table<a class="anchor" aria-label="anchor" href="#arg-reference-table"></a></dt>
-<dd><p>Name for the reference table (default <code>"reference_final"</code>).</p></dd>
+<dd><p>Name for the reference table. Ddefault <code>"reference_final"</code>.</p></dd>
 
 
 <dt id="arg-qc-table">qc_table<a class="anchor" aria-label="anchor" href="#arg-qc-table"></a></dt>
-<dd><p>Name for the QC table (default <code>"qc_reference"</code>).</p></dd>
+<dd><p>Name for the QC table (first pass). Default <code>"qc_pass1"</code>.</p></dd>
 
 
 <dt id="arg-barcode-gap-table">barcode_gap_table<a class="anchor" aria-label="anchor" href="#arg-barcode-gap-table"></a></dt>
-<dd><p>Name for the barcode gap table (default <code>"barcode_gap_metrics"</code>).</p></dd>
+<dd><p>Name for the barcode gap table. Default <code>"barcode_gap_metrics"</code>.</p></dd>
 
 
 <dt id="arg-ambiguity-table">ambiguity_table<a class="anchor" aria-label="anchor" href="#arg-ambiguity-table"></a></dt>
-<dd><p>Name for the ambiguity table (default <code>"ambiguous_sequences"</code>).</p></dd>
+<dd><p>Name for the ambiguity table. Default <code>"ambiguous_sequences"</code>.</p></dd>
+
+
+<dt id="arg-predictions-data">predictions_data<a class="anchor" aria-label="anchor" href="#arg-predictions-data"></a></dt>
+<dd><p>Optional data frame of ML classification prediction result.</p></dd>
+
+
+<dt id="arg-metrics-data">metrics_data<a class="anchor" aria-label="anchor" href="#arg-metrics-data"></a></dt>
+<dd><p>Optional data frame of ML classification model metrics.</p></dd>
+
+
+<dt id="arg-confusion-data">confusion_data<a class="anchor" aria-label="anchor" href="#arg-confusion-data"></a></dt>
+<dd><p>Optional data frame of ML classification model
+prediction confusion matrix.</p></dd>
+
+
+<dt id="arg-predictions-table">predictions_table<a class="anchor" aria-label="anchor" href="#arg-predictions-table"></a></dt>
+<dd><p>Name for ML classification prediction result.
+Default <code>"ml_predictions"</code>.</p></dd>
+
+
+<dt id="arg-metrics-table">metrics_table<a class="anchor" aria-label="anchor" href="#arg-metrics-table"></a></dt>
+<dd><p>Name for ML classification model metrics table.
+Default <code>"ml_metrics"</code>.</p></dd>
+
+
+<dt id="arg-confusion-table">confusion_table<a class="anchor" aria-label="anchor" href="#arg-confusion-table"></a></dt>
+<dd><p>Name for ML classification model prediction confusion
+matrix. Default <code>"ml_confusion"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -180,7 +221,7 @@ database file (invisibly).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The default table names are:</p><table class="table table"><tr><td>Table</td><td>Default name</td></tr><tr><td>Reference sequences</td><td><code>reference_final</code></td></tr><tr><td>QC results</td><td><code>qc_reference</code></td></tr><tr><td>Barcode gap metrics</td><td><code>barcode_gap_metrics</code></td></tr><tr><td>Ambiguity archive</td><td><code>ambiguous_sequences</code></td></tr></table><p>Before writing, the function automatically ensures that the following
+    <p>The default table names are:</p><table class="table table"><tr><td>Table</td><td>Default name</td></tr><tr><td>Reference sequences</td><td><code>reference_final</code></td></tr><tr><td>QC results (first pass)</td><td><code>qc_pass1</code></td></tr><tr><td>Barcode gap metrics</td><td><code>barcode_gap_metrics</code></td></tr><tr><td>Ambiguity archive</td><td><code>ambiguous_sequences</code></td></tr></table><p>Before writing, the function automatically ensures that the following
 columns exist (adding defaults where missing):</p><ul><li><p><code>qc_flag</code> (default <code>"pass"</code>)</p></li>
 <li><p><code>source</code> (default <code>"unknown"</code>)</p></li>
 <li><p><code>seq_type</code> (standardized from <code>gene</code> or <code>marker</code> columns)</p></li>
