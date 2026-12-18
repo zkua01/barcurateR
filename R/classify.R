@@ -25,7 +25,6 @@ if (getRversion() >= "2.15.1") {
 #' @param confidence_threshold Minimum prediction probability required to confidently assign a class.
 #' @param min_length Minimum sequence length (in base pairs) required for classification.
 #' @param sequence_col The name of the column in `data` containing the raw sequences.
-#' @param fallback_label The label assigned when a sequence is too short or falls below the `confidence_threshold` (default `"other"`).
 #'
 #' @return
 #' * `rb_sequence_features()` returns a data frame of computed features (`length`, `gc_content`, `at_content`, `gc_skew`, `at_skew`).
@@ -59,31 +58,16 @@ NULL
 #' @rdname rb_classification
 #' @export
 rb_sequence_features <- function(sequence) {
-  seq_upper <- toupper(sequence)
-
-  gc_count <- stringr::str_count(seq_upper, "[GC]")
-  at_count <- stringr::str_count(seq_upper, "[AT]")
-  g_count <- stringr::str_count(seq_upper, "G")
-  c_count <- stringr::str_count(seq_upper, "C")
-  a_count <- stringr::str_count(seq_upper, "A")
-  t_count <- stringr::str_count(seq_upper, "T")
-  length_val <- gc_count + at_count + stringr::str_count(seq_upper, "[RYKMSWBDHVN]")
-
-  total_bases <- gc_count + at_count
-  gc_content <- ifelse(total_bases > 0, gc_count / total_bases, 0)
-  at_content <- ifelse(total_bases > 0, at_count / total_bases, 0)
-  gc_skew <- ifelse((g_count + c_count) > 0, (g_count - c_count) / (g_count + c_count), 0)
-  at_skew <- ifelse((a_count + t_count) > 0, (a_count - t_count) / (a_count + t_count), 0)
-
-  data.frame(
-    length = length_val,
-    gc_content = gc_content,
-    at_content = at_content,
-    gc_skew = gc_skew,
-    at_skew = at_skew
-  )
+  comp <- rb_sequence_composition(sequence)
+  gc <- comp$n_g + comp$n_c
+  at <- comp$n_a + comp$n_t
+  total <- gc + at
+  data.frame(length = comp$n_base,
+             gc_content = ifelse(total > 0, gc / total, 0),
+             at_content = ifelse(total > 0, at / total, 0),
+             gc_skew = ifelse(gc > 0, (comp$n_g - comp$n_c) / gc, 0),
+             at_skew = ifelse(at > 0, (comp$n_a - comp$n_t) / at, 0))
 }
-
 
 #' @rdname rb_classification
 #' @export
@@ -187,31 +171,31 @@ rb_train_classifier <- function(data,
 
 #' @rdname rb_classification
 #' @export
-rb_classify_sequences <- function(model_result, data, confidence_threshold = 0.8,
-                                   min_length = 100, sequence_col = "sequence",
-                                   fallback_label = "other") {
+rb_classify_sequences <- function(model_result, data, confidence_threshold = 0.8, min_length = 100, sequence_col = "sequence") {
   rb_required_columns(data, sequence_col)
-
   fit <- model_result$model
+  
+  comp <- rb_sequence_composition(data[[sequence_col]])
   features <- rb_sequence_features(data[[sequence_col]])
 
   pred_class <- stats::predict(fit, new_data = features, type = "class")
   pred_prob <- stats::predict(fit, new_data = features, type = "prob")
-
   prob_cols <- pred_prob[, grepl("^\\.pred_", names(pred_prob)), drop = FALSE]
   max_prob <- do.call(pmax, prob_cols)
 
-  final_label <- ifelse(
-    nchar(data[[sequence_col]]) < min_length, fallback_label,
-    ifelse(max_prob < confidence_threshold, fallback_label, as.character(pred_class$.pred_class))
-  )
+  final_label <- dplyr::case_when(comp$n_base < min_length ~ "too_short",
+                           max_prob < confidence_threshold ~ "low_conf",
+                           TRUE ~ as.character(pred_class$.pred_class))
 
   data.frame(
     data,
     predicted_class = as.character(pred_class$.pred_class),
     confidence_score = max_prob,
     final_type = final_label,
-    prediction_source = ifelse(final_label == fallback_label, "ML_low_confidence", "ML_high_confidence"),
-    stringsAsFactors = FALSE
+    prediction_source = dplyr::case_when(final_label == "too_short" ~ "ML_too_short",
+                                         final_label == "low_conf" ~ "ML_low_confidence",
+                                         TRUE ~ "ML_high_confidence"),
+    stringsAsFactors = FALSE,
+    check.names = FALSE
   )
 }
