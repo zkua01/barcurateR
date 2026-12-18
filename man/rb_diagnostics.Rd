@@ -15,11 +15,7 @@ rb_marker_coverage(con, rank = "species", table_name = "reference_final")
 
 rb_source_coverage(con, table_name = "reference_final")
 
-rb_qc_summary(
-  con,
-  table_name = "reference_final",
-  qc_table_name = "qc_reference"
-)
+rb_qc_summary(con, table_name = "reference_final", qc_table_name = "qc_pass1")
 
 rb_barcode_gap(
   con,
@@ -42,7 +38,7 @@ or \code{"order"}. Default \code{"species"}.}
 
 \item{table_name}{Name of the reference table to query (default \code{"reference_final"}).}
 
-\item{qc_table_name}{Name of the QC table to query (default \code{"qc_reference"}).}
+\item{qc_table_name}{Name of the QC table to query (default \code{"qc_pass1"}).}
 
 \item{species}{Optional character vector of species names to filter by.}
 
