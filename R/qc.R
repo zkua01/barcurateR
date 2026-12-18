@@ -65,7 +65,7 @@ rb_screen_contaminants <- function(sequences, blast_db, perc_identity = 95,
   )
   
   # Capture stderr to see if BLAST complains
-  blast_stderr <- system2(blastn, blast_args, stdout = FALSE, stderr = TRUE)
+  blast_stderr <- system2(blastn, blast_args, stdout = TRUE, stderr = TRUE)
   
   # Initialize result vector
   is_contaminant <- rep(FALSE, length(sequences))
