@@ -1,3 +1,30 @@
+# barcurateR 0.3.2
+
+## Changes
+
+### `classify.R`
+* Removed outdated `fallback_label` from classification labels.
+* `rb_sequence_features()` updated to use standardized sequence feature function `rb_sequence_composition()`.
+* Relabel ML classification results for clarity: `"ML_too_short"` for sequences that do not meet length requirements; `"ML_low_confidence"` for classifications that do not meet the confidence threshold (`confidence_threshold`).
+
+### `curate.R`
+* `rb_curate_reference()` now also stores the ML classification model metrics, ML classification model prediction confusion matrix, and the ML classification prediction results.
+* `rb_curate_reference()` now stores QC1 results as the `qc_table` instead of QC2 results.
+* `is_numt` typo corrected from `"is_numts"` to `"is_numt"`.
+
+### `db-write.R`
+* Replace `qc_reference` with `qc_pass1`.
+* New functions  `rb_prepare_predictions_table()` and `rb_write_predictions_table()` to document the ML classification prediction result.
+
+### `diagnostics.R`
+* `rb_qc_summary()` to use `"qc_pass1"` instead of the outdated `"qc_reference"`.
+
+### `parse.R`
+* `rb_sequence_composition()` updated to count A, C, G, T codes individually as well.
+
+### `qc.R`
+* `system2(stdout = TRUE)` from `system2(stdout = FALSE)` to avoid warning messages.
+
 # barcurateR 0.3.1
 
 ## Changes
