@@ -23,7 +23,7 @@
 #' @param rank Taxonomic rank to group by: `"species"`, `"genus"`, `"family"`,
 #'   or `"order"`. Default `"species"`.
 #' @param table_name Name of the reference table to query (default `"reference_final"`).
-#' @param qc_table_name Name of the QC table to query (default `"qc_reference"`).
+#' @param qc_table_name Name of the QC table to query (default `"qc_pass1"`).
 #' @param species Optional character vector of species names to filter by.
 #' @param marker Optional character vector of marker names to filter by.
 #' @param path Path to a CSV file. If `NULL`, a default bundled file is used.
@@ -111,7 +111,7 @@ rb_source_coverage <- function(con, table_name = "reference_final") {
 
 #' @rdname rb_diagnostics
 #' @export
-rb_qc_summary <- function(con, table_name = "reference_final", qc_table_name = "qc_reference") {
+rb_qc_summary <- function(con, table_name = "reference_final", qc_table_name = "qc_pass1") {
   tbl <- DBI::dbQuoteIdentifier(con, table_name)
   qc_tbl <- DBI::dbQuoteIdentifier(con, qc_table_name)
   if (qc_table_name %in% DBI::dbListTables(con)) {
