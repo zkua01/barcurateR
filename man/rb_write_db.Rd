@@ -6,6 +6,7 @@
 \alias{rb_write_qc_table}
 \alias{rb_write_barcode_gap_table}
 \alias{rb_write_ambiguity_table}
+\alias{rb_write_predictions_table}
 \alias{rb_build_reference_db}
 \title{Write curated reference data to a SQLite database}
 \usage{
@@ -17,7 +18,7 @@ rb_write_reference_table(
   require_taxonomy = TRUE
 )
 
-rb_write_qc_table(con, data, table_name = "qc_reference", overwrite = TRUE)
+rb_write_qc_table(con, data, table_name = "qc_pass1", overwrite = TRUE)
 
 rb_write_barcode_gap_table(
   con,
@@ -33,6 +34,13 @@ rb_write_ambiguity_table(
   overwrite = TRUE
 )
 
+rb_write_predictions_table(
+  con,
+  data,
+  table_name = "ml_predictions",
+  overwrite = TRUE
+)
+
 rb_build_reference_db(
   path,
   reference_data,
@@ -40,11 +48,17 @@ rb_build_reference_db(
   barcode_gap_data = NULL,
   ambiguity_data = NULL,
   reference_table = "reference_final",
-  qc_table = "qc_reference",
+  qc_table = "qc_pass1",
   barcode_gap_table = "barcode_gap_metrics",
   ambiguity_table = "ambiguous_sequences",
   overwrite = TRUE,
-  require_taxonomy = TRUE
+  require_taxonomy = TRUE,
+  predictions_data = NULL,
+  metrics_data = NULL,
+  confusion_data = NULL,
+  predictions_table = "ml_predictions",
+  metrics_table = "ml_metrics",
+  confusion_table = "ml_confusion"
 )
 }
 \arguments{
@@ -70,13 +84,29 @@ before writing. Default \code{TRUE}.}
 
 \item{ambiguity_data}{Optional data frame of ambiguity records.}
 
-\item{reference_table}{Name for the reference table (default \code{"reference_final"}).}
+\item{reference_table}{Name for the reference table. Ddefault \code{"reference_final"}.}
 
-\item{qc_table}{Name for the QC table (default \code{"qc_reference"}).}
+\item{qc_table}{Name for the QC table (first pass). Default \code{"qc_pass1"}.}
 
-\item{barcode_gap_table}{Name for the barcode gap table (default \code{"barcode_gap_metrics"}).}
+\item{barcode_gap_table}{Name for the barcode gap table. Default \code{"barcode_gap_metrics"}.}
 
-\item{ambiguity_table}{Name for the ambiguity table (default \code{"ambiguous_sequences"}).}
+\item{ambiguity_table}{Name for the ambiguity table. Default \code{"ambiguous_sequences"}.}
+
+\item{predictions_data}{Optional data frame of ML classification prediction result.}
+
+\item{metrics_data}{Optional data frame of ML classification model metrics.}
+
+\item{confusion_data}{Optional data frame of ML classification model
+prediction confusion matrix.}
+
+\item{predictions_table}{Name for ML classification prediction result.
+Default \code{"ml_predictions"}.}
+
+\item{metrics_table}{Name for ML classification model metrics table.
+Default \code{"ml_metrics"}.}
+
+\item{confusion_table}{Name for ML classification model prediction confusion
+matrix. Default \code{"ml_confusion"}.}
 }
 \value{
 \itemize{
@@ -103,7 +133,7 @@ file and writes all supplied tables in a single call.
 The default table names are:\tabular{ll}{
    Table \tab Default name \cr
    Reference sequences \tab \code{reference_final} \cr
-   QC results \tab \code{qc_reference} \cr
+   QC results (first pass) \tab \code{qc_pass1} \cr
    Barcode gap metrics \tab \code{barcode_gap_metrics} \cr
    Ambiguity archive \tab \code{ambiguous_sequences} \cr
 }

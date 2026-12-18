@@ -25,8 +25,7 @@ rb_classify_sequences(
   data,
   confidence_threshold = 0.8,
   min_length = 100,
-  sequence_col = "sequence",
-  fallback_label = "other"
+  sequence_col = "sequence"
 )
 }
 \arguments{
@@ -55,8 +54,6 @@ rb_classify_sequences(
 \item{min_length}{Minimum sequence length (in base pairs) required for classification.}
 
 \item{sequence_col}{The name of the column in \code{data} containing the raw sequences.}
-
-\item{fallback_label}{The label assigned when a sequence is too short or falls below the \code{confidence_threshold} (default \code{"other"}).}
 }
 \value{
 \itemize{

@@ -21,7 +21,10 @@ rb_curate_reference(
   barcode_gap_min_seqs = 5,
   barcode_gap_parallel = FALSE,
   reference_table = "reference_final",
-  qc_table = "qc_reference",
+  qc_table = "qc_pass1",
+  predictions_table = "ml_predictions",
+  metrics_table = "ml_metrics",
+  confusion_table = "ml_confusion",
   barcode_gap_table = "barcode_gap_metrics",
   ambiguity_table = "ambiguous_sequences",
   ambiguity_path = "ambiguous_sequences.csv",
@@ -84,7 +87,16 @@ in parallel where supported (only used if \code{run_barcode_gap = TRUE}).}
 \item{reference_table}{Name of the final reference table written to the
 SQLite database. Default \code{"reference_final"}.}
 
-\item{qc_table}{Name of the QC table. Default \code{"qc_reference"}.}
+\item{qc_table}{Name of the QC table (first pass). Default \code{"qc_pass1"}.}
+
+\item{predictions_table}{Name of the ML classification predictions. Default
+\code{"ml_predictions"}.}
+
+\item{metrics_table}{Name of the ML classifier model metrics table. Default
+\code{"ml_metrics"}.}
+
+\item{confusion_table}{Name of the ML classifier model prediction confusion
+matrix. Default \code{"ml_confusion"}.}
 
 \item{barcode_gap_table}{Name of the barcode gap table. Default
 \code{"barcode_gap_metrics"} (only used if \code{run_barcode_gap = TRUE}).}
@@ -120,6 +132,9 @@ An invisible list containing:
 \item{qc2}{Data frame after second-pass QC.}
 \item{final_data}{Final curated data frame.}
 \item{barcode_gap}{Barcode gap metrics, or \code{NULL}.}
+\item{ml_predictions}{ML classification results, or \code{NULL}.}
+\item{ml_metrics}{ML classifier model metrics, or \code{NULL}.}
+\item{ml_confusion}{ML classifier model prediction confusion matrix, or \code{NULL}.}
 \item{db_path}{Path to the SQLite database, or \code{NULL}.}
 }
 }
