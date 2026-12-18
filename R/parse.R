@@ -547,11 +547,19 @@ rb_sequence_composition <- function(sequence) {
   s <- toupper(as.character(sequence))
   s[is.na(s)] <- ""
   runs <- stringr::str_extract_all(s, "[-.]+")
+  n_a <- stringr::str_count(s, "A")
+  n_c <- stringr::str_count(s, "C")
+  n_g <- stringr::str_count(s, "G")
+  n_t <- stringr::str_count(s, "T")
   n_acgt <- stringr::str_count(s, "[ACGT]")
   n_ambig <- stringr::str_count(s, "[RYKMSWBDHVN]")
   n_base <- n_acgt + n_ambig
   data.frame(
     n_char = nchar(s),
+    n_a = n_a,
+    n_c = n_c,
+    n_g = n_g,
+    n_t = n_t,
     n_acgt = n_acgt,
     n_dash = stringr::str_count(s, stringr::fixed("-")),
     n_dot = stringr::str_count(s, stringr::fixed(".")),
