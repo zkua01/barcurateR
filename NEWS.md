@@ -10,6 +10,7 @@
 ### `curate.R`
 * `rb_curate_reference()` now also stores the ML classification model metrics, ML classification model prediction confusion matrix, and the ML classification prediction results.
 * `rb_curate_reference()` now stores QC1 results as the `qc_table` instead of QC2 results.
+* Fixed bug where ML classifier is skipped when any sequence type (`seq_type`) has length < 2 in `rb_curate_reference()`.
 * `is_numt` typo corrected from `"is_numts"` to `"is_numt"`.
 
 ### `db-write.R`
