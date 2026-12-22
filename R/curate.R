@@ -220,19 +220,18 @@ rb_curate_reference <- function(data,
   if (isTRUE(run_classifier)) {
     message("\n>>> STAGE 2: ML Classification of 'other' sequences")
     
-    known_mask <- !is.na(qc1_filtered$seq_type) & !qc1_filtered$seq_type %in% c("other", "other_unknown")
     unknown_mask <- qc1_filtered$seq_type %in% c("other", "other_unknown")
+    known_mask <- !is.na(qc1_filtered$seq_type) & !unknown_mask & !qc1_filtered$seq_type %in% "multi_marker"
     
     known_table <- table(qc1_filtered$seq_type[known_mask])
     
     if (sum(known_mask) < 10 ||
         sum(unknown_mask) == 0 ||
-        length(known_table) < 2 ||
-        any(known_table < 2)) {
+        length(known_table) < 2) {
       message(
         "  -> Skipping ML classification. ",
         "Need at least 10 known sequences, at least 2 marker classes, ",
-        "and at least 2 sequences per class."
+        "and at least one 'other'/'other_unknown' sequence to classify."
       )
     } else {
       message(
