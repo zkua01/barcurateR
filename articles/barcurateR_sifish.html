@@ -63,13 +63,17 @@
 <div class="section level2">
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p><code>barcurateR</code> provides a reproducible workflow for
-building, auditing, and exporting curated DNA barcode reference
-databases for eDNA metabarcoding, which includes basic taxonomic
-assignment functions, i.e., BLASTn and exact matching.</p>
+<p><code>barcurateR</code> provides a reproducible and automated
+workflow to curate a DNA reference database. <code>barcurateR</code> is
+developed from a <code>regionbarcoder</code> fork, and includes all the
+database auditing, querying, and exporting functions from
+<code>regionbarcoder</code> for eDNA metabarcoding, which also bundles
+basic taxonomic assignment functions, i.e., BLASTn and exact
+matching.</p>
 <p>This vignette walks through a realistic freshwater fish case study:
-curating a local reference database using NCBI and BOLD sequences to be
-used for the taxonomic assignment for a eDNA dataset.</p>
+curating a local reference database using NCBI, BOLD, and local
+sequences to be used for the taxonomic assignment for an eDNA
+dataset.</p>
 <div class="section level3">
 <h3 id="dataset">Dataset<a class="anchor" aria-label="anchor" href="#dataset"></a>
 </h3>
@@ -78,10 +82,12 @@ by the Slovenian Native Fish Society based on the “Freshwater fish and
 lampreys in Slovenia” (Povž et al., 2015; Društvo za preučevanje rib
 Slovenije, 2018), supplemented by “The Updated List of Non-Native
 Freshwater Fishes in Slovenia with Note of their Potential Impacts in
-Inland Waters” (Povž et al., 2018), for a total of 97 species. The
-sequences from NCBI (queried and retrieved on 2026-10-02) and BOLD
-(retrieved on 2026-09-16) were parsed and subsetted separately based on
-the compiled species list.</p>
+Inland Waters” (Povž et al., 2018), for a total of 101 species. The
+sequences from NCBI (queried and retrieved on 2026-12-09) and BOLD
+(retrieved on 2026-12-11) were parsed and subsetted separately based on
+the compiled species list. The local sequences consisted of 29 12S
+sequences from 29 species curated by Mlinarec et al. (2025) from
+selected reference sequences from NCBI.</p>
 <p>The reference database validation was conducted on fish eDNA dataset
 from the middle reach of the Sava River as reported from the study:
 “Temporal and Spatial Dynamics of the Lotic Fish Communities: A
@@ -114,18 +120,23 @@ handling.</p>
 <h3 id="loading-the-dataset">Loading the Dataset<a class="anchor" aria-label="anchor" href="#loading-the-dataset"></a>
 </h3>
 <p>For this case study, reference sequences retrieved from NCBI
-(<code>ncbi_raw</code>) and BOLD (<code>bold_raw</code>), along with a
-taxonomic table (<code>taxonomy_table</code>) for the target species
-list.</p>
+(<code>ncbi_raw</code>), BOLD (<code>bold_raw</code>), and local
+(<code>local_raw</code>) along with a taxonomic table
+(<code>taxonomy_table</code>) for the target species list.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ncbi_csv</span> <span class="op">&lt;-</span> <span class="st">"data-raw/slovenian_fish/raw/ncbi_sequence_raw.csv"</span></span>
 <span><span class="va">bold_csv</span> <span class="op">&lt;-</span> <span class="st">"data-raw/slovenian_fish/raw/bold_sequence_raw.csv"</span></span>
+<span><span class="va">local_csv</span> <span class="op">&lt;-</span> <span class="st">"data-raw/slovenian_fish/raw/ribe_sava_mlinarec_20261103.csv"</span></span>
+<span></span>
 <span><span class="va">taxonomy_csv</span> <span class="op">&lt;-</span> <span class="st">"data-raw/slovenian_fish/processed/slovenian_fish_taxonomy.csv"</span></span>
 <span></span>
 <span><span class="va">ncbi_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html" class="external-link">read_csv</a></span><span class="op">(</span><span class="va">ncbi_csv</span>, show_col_types <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sequence</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">bold_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html" class="external-link">read_csv</a></span><span class="op">(</span><span class="va">bold_csv</span>, show_col_types <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sequence</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">local_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html" class="external-link">read_csv</a></span><span class="op">(</span><span class="va">local_csv</span>, show_col_types <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sequence</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">taxonomy_table</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html" class="external-link">read_csv</a></span><span class="op">(</span><span class="va">taxonomy_csv</span>, show_col_types <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
@@ -143,8 +154,10 @@ from the sequence headers (common in NCBI/BOLD downloads).
 <code><a href="../reference/rb_parse_sources.html">rb_parse_source_table()</a></code> allows users to provide the column
 mapping and extracts additional marker information from the
 <code>description_col</code> as typically included in the header from
-NCBI and BOLD data. Detailed descriptions for required variables are
-described in the manual for <code><a href="../reference/rb_parse_sources.html">rb_parse_source_table()</a></code>.</p>
+NCBI and BOLD data. Here, we also add the appropriate metadata for the
+local reference sequences for standardization and subsequent
+compilation. Detailed descriptions for required variables are described
+in the manual for <code><a href="../reference/rb_parse_sources.html">rb_parse_source_table()</a></code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># NCBI</span></span>
 <span><span class="va">ncbi_raw</span><span class="op">$</span><span class="va">sequence_id</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"\\s.*"</span>, <span class="st">""</span>, <span class="va">ncbi_raw</span><span class="op">$</span><span class="va">header</span><span class="op">)</span></span>
@@ -172,21 +185,38 @@ described in the manual for <code><a href="../reference/rb_parse_sources.html">r
 <span>    sequence <span class="op">=</span> <span class="st">"sequence"</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  description_col <span class="op">=</span> <span class="st">"description"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Local</span></span>
+<span><span class="va">local_raw</span><span class="op">$</span><span class="va">seq_type</span> <span class="op">&lt;-</span> <span class="st">"12S"</span></span>
+<span><span class="va">local_raw</span><span class="op">$</span><span class="va">sequence_id</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"loc"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%02d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">29</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">local_raw</span><span class="op">$</span><span class="va">sequence</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"-"</span>, <span class="st">""</span>, <span class="fu"><a href="https://rdrr.io/r/base/chartr.html" class="external-link">toupper</a></span><span class="op">(</span><span class="va">local_raw</span><span class="op">$</span><span class="va">sequence</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">local_parsed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rb_parse_sources.html">rb_parse_source_table</a></span><span class="op">(</span></span>
+<span>  raw <span class="op">=</span> <span class="va">local_raw</span>,</span>
+<span>  source_name <span class="op">=</span> <span class="st">"local"</span>,</span>
+<span>  column_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    sequence_id <span class="op">=</span> <span class="st">"sequence_id"</span>,</span>
+<span>    species <span class="op">=</span> <span class="st">"species_name"</span>,</span>
+<span>    sequence <span class="op">=</span> <span class="st">"sequence"</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="data-merge">Data merge<a class="anchor" aria-label="anchor" href="#data-merge"></a>
 </h3>
 <p><code>rb_combine_source()</code> automatically merges standardized
-sequence data and deduplicates identical species-sequence entries.</p>
+sequence data and deduplicates (removes) identical species-sequence
+entries.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">combined</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rb_combine_resolve.html">rb_combine_sources</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">ncbi_parsed</span>, <span class="va">bold_parsed</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">combined</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rb_combine_resolve.html">rb_combine_sources</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">ncbi_parsed</span>, <span class="va">bold_parsed</span>, <span class="va">local_parsed</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="ambiguity-resolution">Ambiguity resolution<a class="anchor" aria-label="anchor" href="#ambiguity-resolution"></a>
 </h3>
 <p>Often, sequences downloaded from large public repositories, e.g.,
-NCBI, also contain identical sequences attributed to different taxa.
+NCBI, also contain identical sequences attributed to different taxa (due
+to typos, taxonomic changes or misidentifications).
 <code><a href="../reference/rb_ambiguity_utils.html">rb_detect_ambiguity()</a></code> helps users identify these sequences
 by flagging many-to-one species-sequence data for subsequent action and
 exports the ambiguities as a CSV as documentation. Users can provide an
@@ -214,13 +244,13 @@ automatically drop all ambiguous sequences.</p>
 <div class="section level2">
 <h2 id="curation-pipeline">3. Curation Pipeline<a class="anchor" aria-label="anchor" href="#curation-pipeline"></a>
 </h2>
-<p>The curation workflow for <code>barcurateR</code> reproduces the
+<p>The curation workflow for <code>barcurateR</code> is based on the QC
 pipeline described from “YZFishDB: A curated DNA reference database for
-the fishes of the Yangtze River Basin” . the core function
+the fishes of the Yangtze River Basin” . The core function
 <code><a href="../reference/rb_curate_reference.html">rb_curate_reference()</a></code> completes the entire curation
-workflow as described by Kua et al. (2026) and exports as SQLite
-database, while allowing users to opt for major steps in the workflow.
-Specific requirements and dependencies for
+workflow as described by Kua et al. (2026) (with minor improvements),
+and exports as a SQLite database, while allowing users to opt for major
+steps in the workflow. Specific requirements and dependencies for
 <code><a href="../reference/rb_curate_reference.html">rb_curate_reference()</a></code> are detailed in the manual
 (<code>?rb_curate_reference()</code>).</p>
 <p>For this case study, we passed our combined sequence dataset through
@@ -272,18 +302,16 @@ connected through <code><a href="../reference/rb_connect.html">rb_connect()</a><
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">outputs</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                                 qc_flag n_sequences</span></span>
-<span><span class="co">#&gt; 1                                  pass        5231</span></span>
-<span><span class="co">#&gt; 2                          frameshifted        2881</span></span>
-<span><span class="co">#&gt; 3                  manual_review_needed         444</span></span>
-<span><span class="co">#&gt; 4            internal_stop|frameshifted         348</span></span>
-<span><span class="co">#&gt; 5                         internal_stop         242</span></span>
-<span><span class="co">#&gt; 6                             divergent         103</span></span>
-<span><span class="co">#&gt; 7        divergent|manual_review_needed          48</span></span>
-<span><span class="co">#&gt; 8                frameshifted|divergent          39</span></span>
-<span><span class="co">#&gt; 9                          sequence_gap          38</span></span>
-<span><span class="co">#&gt; 10                       sequence_short          13</span></span>
-<span><span class="co">#&gt; 11 internal_stop|frameshifted|divergent          11</span></span>
-<span><span class="co">#&gt; 12              internal_stop|divergent           2</span></span></code></pre></div>
+<span><span class="co">#&gt; 1                                  pass       16910</span></span>
+<span><span class="co">#&gt; 2                  manual_review_needed        8743</span></span>
+<span><span class="co">#&gt; 3        divergent|manual_review_needed         287</span></span>
+<span><span class="co">#&gt; 4                             divergent         286</span></span>
+<span><span class="co">#&gt; 5                         internal_stop         119</span></span>
+<span><span class="co">#&gt; 6            internal_stop|frameshifted          42</span></span>
+<span><span class="co">#&gt; 7                           contaminant          21</span></span>
+<span><span class="co">#&gt; 8                        sequence_short          15</span></span>
+<span><span class="co">#&gt; 9               internal_stop|divergent           9</span></span>
+<span><span class="co">#&gt; 10 internal_stop|frameshifted|divergent           1</span></span></code></pre></div>
 </div>
 <div class="section level4">
 <h4 id="audit-marker-coverage">Audit marker coverage<a class="anchor" aria-label="anchor" href="#audit-marker-coverage"></a>
@@ -294,12 +322,12 @@ connected through <code><a href="../reference/rb_connect.html">rb_connect()</a><
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">outputs</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;              order seq_type n_sequences n_sources</span></span>
-<span><span class="co">#&gt; 1 Acipenseriformes      12S          12         1</span></span>
-<span><span class="co">#&gt; 2 Acipenseriformes      16S           8         1</span></span>
-<span><span class="co">#&gt; 3 Acipenseriformes      COI          51         2</span></span>
-<span><span class="co">#&gt; 4 Acipenseriformes     CYTB          16         1</span></span>
-<span><span class="co">#&gt; 5 Acipenseriformes   genome          10         1</span></span>
-<span><span class="co">#&gt; 6   Anguilliformes      12S           9         1</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 Acipenseriformes      12S           9         1</span></span>
+<span><span class="co">#&gt; 2 Acipenseriformes      16S           9         1</span></span>
+<span><span class="co">#&gt; 3 Acipenseriformes      18S           1         1</span></span>
+<span><span class="co">#&gt; 4 Acipenseriformes      COI         101         2</span></span>
+<span><span class="co">#&gt; 5 Acipenseriformes     CYTB          59         2</span></span>
+<span><span class="co">#&gt; 6 Acipenseriformes   genome          17         1</span></span></code></pre></div>
 </div>
 <div class="section level4">
 <h4 id="audit-taxonomic-coverage">Audit taxonomic coverage<a class="anchor" aria-label="anchor" href="#audit-taxonomic-coverage"></a>
@@ -310,12 +338,12 @@ connected through <code><a href="../reference/rb_connect.html">rb_connect()</a><
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">outputs</span><span class="op">[[</span><span class="fl">3</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                   species n_sequences</span></span>
-<span><span class="co">#&gt; 1           Abramis brama          40</span></span>
-<span><span class="co">#&gt; 2        Acipenser baerii          39</span></span>
-<span><span class="co">#&gt; 3      Acipenser ruthenus          35</span></span>
-<span><span class="co">#&gt; 4 Alburnoides bipunctatus          26</span></span>
-<span><span class="co">#&gt; 5       Alburnus alburnus          53</span></span>
-<span><span class="co">#&gt; 6      Alburnus arborella           4</span></span></code></pre></div>
+<span><span class="co">#&gt; 1           Abramis brama         106</span></span>
+<span><span class="co">#&gt; 2        Acipenser baerii          75</span></span>
+<span><span class="co">#&gt; 3      Acipenser ruthenus          83</span></span>
+<span><span class="co">#&gt; 4 Alburnoides bipunctatus         190</span></span>
+<span><span class="co">#&gt; 5       Alburnus alburnus         179</span></span>
+<span><span class="co">#&gt; 6      Alburnus arborella          79</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level3">
@@ -334,55 +362,48 @@ connected through <code><a href="../reference/rb_connect.html">rb_connect()</a><
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">poor_resolution</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">outputs</span><span class="op">[[</span><span class="fl">4</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                   species marker n_sequences   max_intra    min_inter</span></span>
-<span><span class="co">#&gt; 1       Carassius auratus genome          54 0.087114963 2.462266e-05</span></span>
-<span><span class="co">#&gt; 2       Carassius gibelio genome           5 0.001822077 1.477359e-04</span></span>
-<span><span class="co">#&gt; 3 Ctenopharyngodon idella genome           9 0.049688523 3.287125e-02</span></span>
-<span><span class="co">#&gt; 4         Cyprinus carpio genome          38 0.605274173 2.462266e-05</span></span>
-<span><span class="co">#&gt; 5     Oncorhynchus mykiss genome          11 0.055745697 3.986408e-02</span></span>
-<span><span class="co">#&gt; 6            Salmo trutta genome          10 0.484869377 3.986408e-02</span></span>
-<span><span class="co">#&gt;   gap_exists    gap_width p_overlap q_overlap median_intra median_inter</span></span>
-<span><span class="co">#&gt; 1          0 -0.087090341    0.9951    0.1627  0.015684633    0.1162682</span></span>
-<span><span class="co">#&gt; 2          0 -0.001674341    0.9000    0.0061  0.001391180    0.1397336</span></span>
-<span><span class="co">#&gt; 3          0 -0.016817275    0.2222    0.1813  0.000972595    0.1082289</span></span>
-<span><span class="co">#&gt; 4          0 -0.605249551    0.9957    0.9968  0.002806983    0.1109251</span></span>
-<span><span class="co">#&gt; 5          0 -0.015881614    0.1818    0.0262  0.002142171    0.1094723</span></span>
-<span><span class="co">#&gt; 6          0 -0.445005294    0.2000    0.8996  0.004653682    0.1086844</span></span>
-<span><span class="co">#&gt;      intra_95     inter_5 percentile_gap robust_gap n_congeners_in_db</span></span>
-<span><span class="co">#&gt; 1 0.084123310 0.060744097   -0.023379214          0                 1</span></span>
-<span><span class="co">#&gt; 2 0.001810996 0.005538867    0.003727870          1                 1</span></span>
-<span><span class="co">#&gt; 3 0.047792579 0.033412947   -0.014379632          0                 0</span></span>
-<span><span class="co">#&gt; 4 0.592418684 0.059537586   -0.532881097          0                 0</span></span>
-<span><span class="co">#&gt; 5 0.054113215 0.059537586    0.005424372          1                 0</span></span>
-<span><span class="co">#&gt; 6 0.484795509 0.057012533   -0.427782976          0                 0</span></span>
-<span><span class="co">#&gt;   min_congeneric congeneric_gap congeneric_p_overlap congeneric_q_overlap</span></span>
-<span><span class="co">#&gt; 1   0.0001477359   -0.086967227               0.9658               1.0000</span></span>
-<span><span class="co">#&gt; 2   0.0001477359   -0.001674341               0.9000               0.0519</span></span>
-<span><span class="co">#&gt; 3             NA             NA                   NA                   NA</span></span>
-<span><span class="co">#&gt; 4             NA             NA                   NA                   NA</span></span>
-<span><span class="co">#&gt; 5             NA             NA                   NA                   NA</span></span>
-<span><span class="co">#&gt; 6             NA             NA                   NA                   NA</span></span>
-<span><span class="co">#&gt;   n_diagnostic_sites sampling_adequacy taxonomic_resolution</span></span>
-<span><span class="co">#&gt; 1                  0          moderate      genus_or_higher</span></span>
-<span><span class="co">#&gt; 2                  0               low      genus_or_higher</span></span>
-<span><span class="co">#&gt; 3                 18               low      genus_or_higher</span></span>
-<span><span class="co">#&gt; 4                  0               low      genus_or_higher</span></span>
-<span><span class="co">#&gt; 5                 60               low      genus_or_higher</span></span>
-<span><span class="co">#&gt; 6                 44               low      genus_or_higher</span></span>
-<span><span class="co">#&gt;   gap_may_be_undersampling_artifact error_msg assignment_risk</span></span>
-<span><span class="co">#&gt; 1                                 0      &lt;NA&gt;            high</span></span>
-<span><span class="co">#&gt; 2                                 0      &lt;NA&gt;            high</span></span>
-<span><span class="co">#&gt; 3                                 0      &lt;NA&gt;            high</span></span>
-<span><span class="co">#&gt; 4                                 0      &lt;NA&gt;            high</span></span>
-<span><span class="co">#&gt; 5                                 0      &lt;NA&gt;            high</span></span>
-<span><span class="co">#&gt; 6                                 0      &lt;NA&gt;            high</span></span>
-<span><span class="co">#&gt;   recommended_threshold</span></span>
-<span><span class="co">#&gt; 1                  0.97</span></span>
-<span><span class="co">#&gt; 2                  0.97</span></span>
-<span><span class="co">#&gt; 3                  0.97</span></span>
-<span><span class="co">#&gt; 4                  0.97</span></span>
-<span><span class="co">#&gt; 5                  0.97</span></span>
-<span><span class="co">#&gt; 6                  0.97</span></span></code></pre></div>
+<span><span class="co">#&gt;                   species marker n_sequences  max_intra    min_inter gap_exists</span></span>
+<span><span class="co">#&gt; 1           Abramis brama    COI          63 0.37454182 0.0083305565          0</span></span>
+<span><span class="co">#&gt; 2        Acipenser baerii    COI          51 0.43185605 0.0023325558          0</span></span>
+<span><span class="co">#&gt; 3      Acipenser ruthenus    COI          39 0.44385205 0.0023325558          0</span></span>
+<span><span class="co">#&gt; 4 Alburnoides bipunctatus    COI          72 0.15094968 0.0006664445          0</span></span>
+<span><span class="co">#&gt; 5       Alburnus alburnus    COI         120 0.42685771 0.0133288904          0</span></span>
+<span><span class="co">#&gt; 6      Alburnus arborella    COI           9 0.03132289 0.0056647784          0</span></span>
+<span><span class="co">#&gt;     gap_width p_overlap q_overlap median_intra median_inter   intra_95</span></span>
+<span><span class="co">#&gt; 1 -0.36621126    0.6841    0.9943  0.012329224   0.05198267 0.11862712</span></span>
+<span><span class="co">#&gt; 2 -0.42952349    0.7192    0.9987  0.015994668   0.06064645 0.15161613</span></span>
+<span><span class="co">#&gt; 3 -0.44151949    0.9406    0.9964  0.021326225   0.06431190 0.28957014</span></span>
+<span><span class="co">#&gt; 4 -0.15028324    0.9679    0.9140  0.008997001   0.05364878 0.12737421</span></span>
+<span><span class="co">#&gt; 5 -0.41352882    0.3578    0.9986  0.009663446   0.05531490 0.29690103</span></span>
+<span><span class="co">#&gt; 6 -0.02565811    0.5833    0.1022  0.011329557   0.05131623 0.02332556</span></span>
+<span><span class="co">#&gt;      inter_5 percentile_gap robust_gap n_congeners_in_db min_congeneric</span></span>
+<span><span class="co">#&gt; 1 0.02565811  -0.0929690103          0                 0             NA</span></span>
+<span><span class="co">#&gt; 2 0.04498500  -0.1066311230          0                 1    0.002332556</span></span>
+<span><span class="co">#&gt; 3 0.04698434  -0.2425858047          0                 1    0.002332556</span></span>
+<span><span class="co">#&gt; 4 0.02599134  -0.1013828724          0                 0             NA</span></span>
+<span><span class="co">#&gt; 5 0.02799067  -0.2689103632          0                 1    0.005664778</span></span>
+<span><span class="co">#&gt; 6 0.02432522   0.0009996668          1                 1    0.005664778</span></span>
+<span><span class="co">#&gt;   congeneric_gap congeneric_p_overlap congeneric_q_overlap n_diagnostic_sites</span></span>
+<span><span class="co">#&gt; 1             NA                   NA                   NA                  0</span></span>
+<span><span class="co">#&gt; 2    -0.42952349               0.7192               0.9980                  0</span></span>
+<span><span class="co">#&gt; 3    -0.44151949               0.9406               1.0000                  0</span></span>
+<span><span class="co">#&gt; 4             NA                   NA                   NA                  0</span></span>
+<span><span class="co">#&gt; 5    -0.42119294               0.6605               1.0000                  0</span></span>
+<span><span class="co">#&gt; 6    -0.02565811               0.5833               0.8444                  0</span></span>
+<span><span class="co">#&gt;   sampling_adequacy taxonomic_resolution gap_may_be_undersampling_artifact</span></span>
+<span><span class="co">#&gt; 1               low      genus_or_higher                                 0</span></span>
+<span><span class="co">#&gt; 2          moderate      genus_or_higher                                 0</span></span>
+<span><span class="co">#&gt; 3          moderate      genus_or_higher                                 0</span></span>
+<span><span class="co">#&gt; 4               low      genus_or_higher                                 0</span></span>
+<span><span class="co">#&gt; 5          moderate      genus_or_higher                                 0</span></span>
+<span><span class="co">#&gt; 6               low      genus_or_higher                                 0</span></span>
+<span><span class="co">#&gt;   error_msg assignment_risk recommended_threshold</span></span>
+<span><span class="co">#&gt; 1      &lt;NA&gt;            high                  0.97</span></span>
+<span><span class="co">#&gt; 2      &lt;NA&gt;            high                  0.97</span></span>
+<span><span class="co">#&gt; 3      &lt;NA&gt;            high                  0.97</span></span>
+<span><span class="co">#&gt; 4      &lt;NA&gt;            high                  0.97</span></span>
+<span><span class="co">#&gt; 5      &lt;NA&gt;            high                  0.97</span></span>
+<span><span class="co">#&gt; 6      &lt;NA&gt;            high                  0.97</span></span></code></pre></div>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/rb_connect.html">rb_disconnect</a></span><span class="op">(</span><span class="va">con</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -398,8 +419,9 @@ taxonomic assignment work in other popular platforms,
 <code>barcurateR</code> provides a simple wrapper function to export the
 selected reference database for i) DADA2, ii) QIIME2, iii) BLASTn, iv)
 USEARCH/VSEARCH. Here we first subset the curated database based on the
-<code>marker</code> and <code>qc_flag</code> according to our needs
-using <code><a href="../reference/rb_query.html">rb_get_sequences()</a></code> before exporting them.</p>
+<code>marker</code> and <code>qc_flag</code> (default =
+<code>"pass"</code>)according to our needs using
+<code><a href="../reference/rb_query.html">rb_get_sequences()</a></code> before exporting them.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">con</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rb_connect.html">rb_connect</a></span><span class="op">(</span><span class="va">db_path</span><span class="op">)</span></span>
 <span></span>
@@ -534,14 +556,14 @@ borderline matches.</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 16</span></span></span>
 <span><span class="co">#&gt;   asv_id species         genus family pident  qcov scovs ccovs   evalue bitscore</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> ASV_2  Chondrostoma n… Chon… Cypri…  100   0.994 0.953 0.973 7.87<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      300</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> ASV_3  Squalius cepha… Squa… Cypri…  100   1     0.931 0.965 2.19<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      302</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> ASV_5  Alburnus albur… Albu… Cypri…  100   1     0.931 0.965 2.19<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      302</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> ASV_7  Barbus barbus   Barb… Cypri…  100   1     0.931 0.965 7.82<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      300</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> ASV_9  Vimba vimba     Vimba Cypri…  100   1     0.931 0.965 2.19<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      302</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> ASV_11 Alburnoides bi… Albu… Cypri…   99.4 0.994 0.953 0.973 1.03<span style="color: #949494;">e</span><span style="color: #BB0000;">-82</span>      296</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> ASV_2  Chondrostoma n… Chon… Leuci…    100     1 0.241 0.491 5.40<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      302</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> ASV_3  Squalius cepha… Squa… Leuci…    100     1 0.241 0.491 5.40<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      302</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> ASV_5  Alburnus albur… Albu… Leuci…    100     1 0.931 0.965 5.40<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      302</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> ASV_6  Rutilus virgo   Ruti… Leuci…    100     1 0.931 0.965 5.40<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      302</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> ASV_7  Barbus barbus   Barb… Cypri…    100     1 0.135 0.367 1.93<span style="color: #949494;">e</span><span style="color: #BB0000;">-83</span>      300</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> ASV_9  Vimba vimba     Vimba Leuci…    100     1 0.931 0.965 5.40<span style="color: #949494;">e</span><span style="color: #BB0000;">-84</span>      302</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 6 more variables: bitscore_pb &lt;dbl&gt;, n_best_species &lt;dbl&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   assignment_status &lt;chr&gt;, confidence &lt;chr&gt;, tie_taxa &lt;lgl&gt;, db_source &lt;chr&gt;</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #949494;">#   assignment_status &lt;chr&gt;, confidence &lt;chr&gt;, tie_taxa &lt;chr&gt;, db_source &lt;chr&gt;</span></span></span></code></pre></div>
 <p>After the taxonomic assignment is completed, we can use
 <code><a href="../reference/rb_assignment.html">rb_build_species_matrix()</a></code> to create the species-site data
 table using the taxonomic assignment (<code>final_assignments</code>)
@@ -569,8 +591,8 @@ and the count table (<code>sava_counts</code>).</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Abramis brama                   251         187          38          42</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Alburnoides bipunctatus         552         485          20          22</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Alburnus alburnus               511         272          59          55</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Ballerus ballerus                 0           0           0           0</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> Barbus barbus                   764         610         146         118</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Alburnus sarmaticus               0           0           0           0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> Ballerus sapa                     0           0           0           0</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">

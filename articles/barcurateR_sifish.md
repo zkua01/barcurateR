@@ -2,14 +2,16 @@
 
 ## Introduction
 
-`barcurateR` provides a reproducible workflow for building, auditing,
-and exporting curated DNA barcode reference databases for eDNA
-metabarcoding, which includes basic taxonomic assignment functions,
-i.e., BLASTn and exact matching.
+`barcurateR` provides a reproducible and automated workflow to curate a
+DNA reference database. `barcurateR` is developed from a
+`regionbarcoder` fork, and includes all the database auditing, querying,
+and exporting functions from `regionbarcoder` for eDNA metabarcoding,
+which also bundles basic taxonomic assignment functions, i.e., BLASTn
+and exact matching.
 
 This vignette walks through a realistic freshwater fish case study:
-curating a local reference database using NCBI and BOLD sequences to be
-used for the taxonomic assignment for a eDNA dataset.
+curating a local reference database using NCBI, BOLD, and local
+sequences to be used for the taxonomic assignment for an eDNA dataset.
 
 ### Dataset
 
@@ -18,10 +20,12 @@ the Slovenian Native Fish Society based on the “Freshwater fish and
 lampreys in Slovenia” (Povž et al., 2015; Društvo za preučevanje rib
 Slovenije, 2018), supplemented by “The Updated List of Non-Native
 Freshwater Fishes in Slovenia with Note of their Potential Impacts in
-Inland Waters” (Povž et al., 2018), for a total of 97 species. The
-sequences from NCBI (queried and retrieved on 2026-10-02) and BOLD
-(retrieved on 2026-09-16) were parsed and subsetted separately based on
-the compiled species list.
+Inland Waters” (Povž et al., 2018), for a total of 101 species. The
+sequences from NCBI (queried and retrieved on 2026-12-09) and BOLD
+(retrieved on 2026-12-11) were parsed and subsetted separately based on
+the compiled species list. The local sequences consisted of 29 12S
+sequences from 29 species curated by Mlinarec et al. (2025) from
+selected reference sequences from NCBI.
 
 The reference database validation was conducted on fish eDNA dataset
 from the middle reach of the Sava River as reported from the study:
@@ -54,19 +58,24 @@ library(Biostrings)
 ### Loading the Dataset
 
 For this case study, reference sequences retrieved from NCBI
-(`ncbi_raw`) and BOLD (`bold_raw`), along with a taxonomic table
-(`taxonomy_table`) for the target species list.
+(`ncbi_raw`), BOLD (`bold_raw`), and local (`local_raw`) along with a
+taxonomic table (`taxonomy_table`) for the target species list.
 
 ``` r
 
 ncbi_csv <- "data-raw/slovenian_fish/raw/ncbi_sequence_raw.csv"
 bold_csv <- "data-raw/slovenian_fish/raw/bold_sequence_raw.csv"
+local_csv <- "data-raw/slovenian_fish/raw/ribe_sava_mlinarec_20261103.csv"
+
 taxonomy_csv <- "data-raw/slovenian_fish/processed/slovenian_fish_taxonomy.csv"
 
 ncbi_raw <- read_csv(ncbi_csv, show_col_types = FALSE) |>
   filter(!is.na(sequence))
 
 bold_raw <- read_csv(bold_csv, show_col_types = FALSE) |>
+  filter(!is.na(sequence))
+
+local_raw <- read_csv(local_csv, show_col_types = FALSE) |>
   filter(!is.na(sequence))
 
 taxonomy_table <- read_csv(taxonomy_csv, show_col_types = FALSE)
@@ -84,8 +93,10 @@ downloads).
 [`rb_parse_source_table()`](https://zkua01.github.io/barcurateR/reference/rb_parse_sources.md)
 allows users to provide the column mapping and extracts additional
 marker information from the `description_col` as typically included in
-the header from NCBI and BOLD data. Detailed descriptions for required
-variables are described in the manual for
+the header from NCBI and BOLD data. Here, we also add the appropriate
+metadata for the local reference sequences for standardization and
+subsequent compilation. Detailed descriptions for required variables are
+described in the manual for
 [`rb_parse_source_table()`](https://zkua01.github.io/barcurateR/reference/rb_parse_sources.md).
 
 ``` r
@@ -117,22 +128,38 @@ bold_parsed <- rb_parse_source_table(
   ),
   description_col = "description"
 )
+
+# Local
+local_raw$seq_type <- "12S"
+local_raw$sequence_id <- paste0("loc", sprintf("%02d", 1:29))
+local_raw$sequence <- gsub("-", "", toupper(local_raw$sequence))
+
+local_parsed <- rb_parse_source_table(
+  raw = local_raw,
+  source_name = "local",
+  column_map = c(
+    sequence_id = "sequence_id",
+    species = "species_name",
+    sequence = "sequence"
+  )
+)
 ```
 
 ### Data merge
 
 `rb_combine_source()` automatically merges standardized sequence data
-and deduplicates identical species-sequence entries.
+and deduplicates (removes) identical species-sequence entries.
 
 ``` r
 
-combined <- rb_combine_sources(list(ncbi_parsed, bold_parsed))
+combined <- rb_combine_sources(list(ncbi_parsed, bold_parsed, local_parsed))
 ```
 
 ### Ambiguity resolution
 
 Often, sequences downloaded from large public repositories, e.g., NCBI,
-also contain identical sequences attributed to different taxa.
+also contain identical sequences attributed to different taxa (due to
+typos, taxonomic changes or misidentifications).
 [`rb_detect_ambiguity()`](https://zkua01.github.io/barcurateR/reference/rb_ambiguity_utils.md)
 helps users identify these sequences by flagging many-to-one
 species-sequence data for subsequent action and exports the ambiguities
@@ -163,13 +190,14 @@ resolved <- rb_resolve_ambiguous(
 
 ## 3. Curation Pipeline
 
-The curation workflow for `barcurateR` reproduces the pipeline described
-from “YZFishDB: A curated DNA reference database for the fishes of the
-Yangtze River Basin” . the core function
+The curation workflow for `barcurateR` is based on the QC pipeline
+described from “YZFishDB: A curated DNA reference database for the
+fishes of the Yangtze River Basin” . The core function
 [`rb_curate_reference()`](https://zkua01.github.io/barcurateR/reference/rb_curate_reference.md)
 completes the entire curation workflow as described by Kua et al. (2026)
-and exports as SQLite database, while allowing users to opt for major
-steps in the workflow. Specific requirements and dependencies for
+(with minor improvements), and exports as a SQLite database, while
+allowing users to opt for major steps in the workflow. Specific
+requirements and dependencies for
 [`rb_curate_reference()`](https://zkua01.github.io/barcurateR/reference/rb_curate_reference.md)
 are detailed in the manual (`?rb_curate_reference()`).
 
@@ -231,18 +259,16 @@ print(qc_sum)
 
 print(outputs[[1]])
 #>                                 qc_flag n_sequences
-#> 1                                  pass        5231
-#> 2                          frameshifted        2881
-#> 3                  manual_review_needed         444
-#> 4            internal_stop|frameshifted         348
-#> 5                         internal_stop         242
-#> 6                             divergent         103
-#> 7        divergent|manual_review_needed          48
-#> 8                frameshifted|divergent          39
-#> 9                          sequence_gap          38
-#> 10                       sequence_short          13
-#> 11 internal_stop|frameshifted|divergent          11
-#> 12              internal_stop|divergent           2
+#> 1                                  pass       16910
+#> 2                  manual_review_needed        8743
+#> 3        divergent|manual_review_needed         287
+#> 4                             divergent         286
+#> 5                         internal_stop         119
+#> 6            internal_stop|frameshifted          42
+#> 7                           contaminant          21
+#> 8                        sequence_short          15
+#> 9               internal_stop|divergent           9
+#> 10 internal_stop|frameshifted|divergent           1
 ```
 
 #### Audit marker coverage
@@ -257,12 +283,12 @@ head(marker_cov)
 
 head(outputs[[2]])
 #>              order seq_type n_sequences n_sources
-#> 1 Acipenseriformes      12S          12         1
-#> 2 Acipenseriformes      16S           8         1
-#> 3 Acipenseriformes      COI          51         2
-#> 4 Acipenseriformes     CYTB          16         1
-#> 5 Acipenseriformes   genome          10         1
-#> 6   Anguilliformes      12S           9         1
+#> 1 Acipenseriformes      12S           9         1
+#> 2 Acipenseriformes      16S           9         1
+#> 3 Acipenseriformes      18S           1         1
+#> 4 Acipenseriformes      COI         101         2
+#> 5 Acipenseriformes     CYTB          59         2
+#> 6 Acipenseriformes   genome          17         1
 ```
 
 #### Audit taxonomic coverage
@@ -277,12 +303,12 @@ head(taxa_cov)
 
 head(outputs[[3]])
 #>                   species n_sequences
-#> 1           Abramis brama          40
-#> 2        Acipenser baerii          39
-#> 3      Acipenser ruthenus          35
-#> 4 Alburnoides bipunctatus          26
-#> 5       Alburnus alburnus          53
-#> 6      Alburnus arborella           4
+#> 1           Abramis brama         106
+#> 2        Acipenser baerii          75
+#> 3      Acipenser ruthenus          83
+#> 4 Alburnoides bipunctatus         190
+#> 5       Alburnus alburnus         179
+#> 6      Alburnus arborella          79
 ```
 
 ### Barcode gap analysis
@@ -305,55 +331,48 @@ head(poor_resolution)
 ``` r
 
 head(outputs[[4]])
-#>                   species marker n_sequences   max_intra    min_inter
-#> 1       Carassius auratus genome          54 0.087114963 2.462266e-05
-#> 2       Carassius gibelio genome           5 0.001822077 1.477359e-04
-#> 3 Ctenopharyngodon idella genome           9 0.049688523 3.287125e-02
-#> 4         Cyprinus carpio genome          38 0.605274173 2.462266e-05
-#> 5     Oncorhynchus mykiss genome          11 0.055745697 3.986408e-02
-#> 6            Salmo trutta genome          10 0.484869377 3.986408e-02
-#>   gap_exists    gap_width p_overlap q_overlap median_intra median_inter
-#> 1          0 -0.087090341    0.9951    0.1627  0.015684633    0.1162682
-#> 2          0 -0.001674341    0.9000    0.0061  0.001391180    0.1397336
-#> 3          0 -0.016817275    0.2222    0.1813  0.000972595    0.1082289
-#> 4          0 -0.605249551    0.9957    0.9968  0.002806983    0.1109251
-#> 5          0 -0.015881614    0.1818    0.0262  0.002142171    0.1094723
-#> 6          0 -0.445005294    0.2000    0.8996  0.004653682    0.1086844
-#>      intra_95     inter_5 percentile_gap robust_gap n_congeners_in_db
-#> 1 0.084123310 0.060744097   -0.023379214          0                 1
-#> 2 0.001810996 0.005538867    0.003727870          1                 1
-#> 3 0.047792579 0.033412947   -0.014379632          0                 0
-#> 4 0.592418684 0.059537586   -0.532881097          0                 0
-#> 5 0.054113215 0.059537586    0.005424372          1                 0
-#> 6 0.484795509 0.057012533   -0.427782976          0                 0
-#>   min_congeneric congeneric_gap congeneric_p_overlap congeneric_q_overlap
-#> 1   0.0001477359   -0.086967227               0.9658               1.0000
-#> 2   0.0001477359   -0.001674341               0.9000               0.0519
-#> 3             NA             NA                   NA                   NA
-#> 4             NA             NA                   NA                   NA
-#> 5             NA             NA                   NA                   NA
-#> 6             NA             NA                   NA                   NA
-#>   n_diagnostic_sites sampling_adequacy taxonomic_resolution
-#> 1                  0          moderate      genus_or_higher
-#> 2                  0               low      genus_or_higher
-#> 3                 18               low      genus_or_higher
-#> 4                  0               low      genus_or_higher
-#> 5                 60               low      genus_or_higher
-#> 6                 44               low      genus_or_higher
-#>   gap_may_be_undersampling_artifact error_msg assignment_risk
-#> 1                                 0      <NA>            high
-#> 2                                 0      <NA>            high
-#> 3                                 0      <NA>            high
-#> 4                                 0      <NA>            high
-#> 5                                 0      <NA>            high
-#> 6                                 0      <NA>            high
-#>   recommended_threshold
-#> 1                  0.97
-#> 2                  0.97
-#> 3                  0.97
-#> 4                  0.97
-#> 5                  0.97
-#> 6                  0.97
+#>                   species marker n_sequences  max_intra    min_inter gap_exists
+#> 1           Abramis brama    COI          63 0.37454182 0.0083305565          0
+#> 2        Acipenser baerii    COI          51 0.43185605 0.0023325558          0
+#> 3      Acipenser ruthenus    COI          39 0.44385205 0.0023325558          0
+#> 4 Alburnoides bipunctatus    COI          72 0.15094968 0.0006664445          0
+#> 5       Alburnus alburnus    COI         120 0.42685771 0.0133288904          0
+#> 6      Alburnus arborella    COI           9 0.03132289 0.0056647784          0
+#>     gap_width p_overlap q_overlap median_intra median_inter   intra_95
+#> 1 -0.36621126    0.6841    0.9943  0.012329224   0.05198267 0.11862712
+#> 2 -0.42952349    0.7192    0.9987  0.015994668   0.06064645 0.15161613
+#> 3 -0.44151949    0.9406    0.9964  0.021326225   0.06431190 0.28957014
+#> 4 -0.15028324    0.9679    0.9140  0.008997001   0.05364878 0.12737421
+#> 5 -0.41352882    0.3578    0.9986  0.009663446   0.05531490 0.29690103
+#> 6 -0.02565811    0.5833    0.1022  0.011329557   0.05131623 0.02332556
+#>      inter_5 percentile_gap robust_gap n_congeners_in_db min_congeneric
+#> 1 0.02565811  -0.0929690103          0                 0             NA
+#> 2 0.04498500  -0.1066311230          0                 1    0.002332556
+#> 3 0.04698434  -0.2425858047          0                 1    0.002332556
+#> 4 0.02599134  -0.1013828724          0                 0             NA
+#> 5 0.02799067  -0.2689103632          0                 1    0.005664778
+#> 6 0.02432522   0.0009996668          1                 1    0.005664778
+#>   congeneric_gap congeneric_p_overlap congeneric_q_overlap n_diagnostic_sites
+#> 1             NA                   NA                   NA                  0
+#> 2    -0.42952349               0.7192               0.9980                  0
+#> 3    -0.44151949               0.9406               1.0000                  0
+#> 4             NA                   NA                   NA                  0
+#> 5    -0.42119294               0.6605               1.0000                  0
+#> 6    -0.02565811               0.5833               0.8444                  0
+#>   sampling_adequacy taxonomic_resolution gap_may_be_undersampling_artifact
+#> 1               low      genus_or_higher                                 0
+#> 2          moderate      genus_or_higher                                 0
+#> 3          moderate      genus_or_higher                                 0
+#> 4               low      genus_or_higher                                 0
+#> 5          moderate      genus_or_higher                                 0
+#> 6               low      genus_or_higher                                 0
+#>   error_msg assignment_risk recommended_threshold
+#> 1      <NA>            high                  0.97
+#> 2      <NA>            high                  0.97
+#> 3      <NA>            high                  0.97
+#> 4      <NA>            high                  0.97
+#> 5      <NA>            high                  0.97
+#> 6      <NA>            high                  0.97
 ```
 
 ``` r
@@ -369,8 +388,8 @@ For users conducting most of the bioinformatics and downstream taxonomic
 assignment work in other popular platforms, `barcurateR` provides a
 simple wrapper function to export the selected reference database for i)
 DADA2, ii) QIIME2, iii) BLASTn, iv) USEARCH/VSEARCH. Here we first
-subset the curated database based on the `marker` and `qc_flag`
-according to our needs using
+subset the curated database based on the `marker` and `qc_flag` (default
+= `"pass"`)according to our needs using
 [`rb_get_sequences()`](https://zkua01.github.io/barcurateR/reference/rb_query.md)
 before exporting them.
 
@@ -518,14 +537,14 @@ head(final_assignments)
 #> # A tibble: 6 × 16
 #>   asv_id species         genus family pident  qcov scovs ccovs   evalue bitscore
 #>   <chr>  <chr>           <chr> <chr>   <dbl> <dbl> <dbl> <dbl>    <dbl>    <dbl>
-#> 1 ASV_2  Chondrostoma n… Chon… Cypri…  100   0.994 0.953 0.973 7.87e-84      300
-#> 2 ASV_3  Squalius cepha… Squa… Cypri…  100   1     0.931 0.965 2.19e-84      302
-#> 3 ASV_5  Alburnus albur… Albu… Cypri…  100   1     0.931 0.965 2.19e-84      302
-#> 4 ASV_7  Barbus barbus   Barb… Cypri…  100   1     0.931 0.965 7.82e-84      300
-#> 5 ASV_9  Vimba vimba     Vimba Cypri…  100   1     0.931 0.965 2.19e-84      302
-#> 6 ASV_11 Alburnoides bi… Albu… Cypri…   99.4 0.994 0.953 0.973 1.03e-82      296
+#> 1 ASV_2  Chondrostoma n… Chon… Leuci…    100     1 0.241 0.491 5.40e-84      302
+#> 2 ASV_3  Squalius cepha… Squa… Leuci…    100     1 0.241 0.491 5.40e-84      302
+#> 3 ASV_5  Alburnus albur… Albu… Leuci…    100     1 0.931 0.965 5.40e-84      302
+#> 4 ASV_6  Rutilus virgo   Ruti… Leuci…    100     1 0.931 0.965 5.40e-84      302
+#> 5 ASV_7  Barbus barbus   Barb… Cypri…    100     1 0.135 0.367 1.93e-83      300
+#> 6 ASV_9  Vimba vimba     Vimba Leuci…    100     1 0.931 0.965 5.40e-84      302
 #> # ℹ 6 more variables: bitscore_pb <dbl>, n_best_species <dbl>,
-#> #   assignment_status <chr>, confidence <chr>, tie_taxa <lgl>, db_source <chr>
+#> #   assignment_status <chr>, confidence <chr>, tie_taxa <chr>, db_source <chr>
 ```
 
 After the taxonomic assignment is completed, we can use
@@ -560,8 +579,8 @@ community_matrix[1:5, 1:5]
 #> 1 Abramis brama                   251         187          38          42
 #> 2 Alburnoides bipunctatus         552         485          20          22
 #> 3 Alburnus alburnus               511         272          59          55
-#> 4 Ballerus ballerus                 0           0           0           0
-#> 5 Barbus barbus                   764         610         146         118
+#> 4 Alburnus sarmaticus               0           0           0           0
+#> 5 Ballerus sapa                     0           0           0           0
 ```
 
 ## Conclusion
