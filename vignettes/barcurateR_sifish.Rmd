@@ -26,13 +26,13 @@ community_matrix <- read_csv(system.file("extdata", "sava_river_community_matrix
 
 # Introduction
 
-`barcurateR` provides a reproducible workflow for building, auditing, and exporting curated DNA barcode reference databases for eDNA metabarcoding, which includes basic taxonomic assignment functions, i.e., BLASTn and exact matching. 
+`barcurateR` provides a reproducible and automated workflow to curate a DNA reference database. `barcurateR` is developed from a `regionbarcoder` fork, and includes all the database auditing, querying, and exporting functions from `regionbarcoder` for eDNA metabarcoding, which also bundles basic taxonomic assignment functions, i.e., BLASTn and exact matching.
 
-This vignette walks through a realistic freshwater fish case study: curating a local reference database using NCBI and BOLD sequences to be used for the taxonomic assignment for a eDNA dataset.
+This vignette walks through a realistic freshwater fish case study: curating a local reference database using NCBI, BOLD, and local sequences to be used for the taxonomic assignment for an eDNA dataset.
 
 ## Dataset
 
-For this example, we used the Slovenian fish species list presented by the Slovenian Native Fish Society based on the "Freshwater fish and lampreys in Slovenia" `r Cite(myBib, c('povz_freshwater_2015', 'drustvo_za_preucevanje_rib_slovenije_nase_2018'))`, supplemented by "The Updated List of Non-Native Freshwater Fishes in Slovenia with Note of their Potential Impacts in Inland Waters" `r Cite(myBib, 'povz_updated_2018')`, for a total of 97 species. The sequences from NCBI (queried and retrieved on 2026-10-02) and BOLD (retrieved on 2026-09-16) were parsed and subsetted separately based on the compiled species list.
+For this example, we used the Slovenian fish species list presented by the Slovenian Native Fish Society based on the "Freshwater fish and lampreys in Slovenia" `r Cite(myBib, c('povz_freshwater_2015', 'drustvo_za_preucevanje_rib_slovenije_nase_2018'))`, supplemented by "The Updated List of Non-Native Freshwater Fishes in Slovenia with Note of their Potential Impacts in Inland Waters" `r Cite(myBib, 'povz_updated_2018')`, for a total of 101 species. The sequences from NCBI (queried and retrieved on 2026-12-09) and BOLD (retrieved on 2026-12-11) were parsed and subsetted separately based on the compiled species list. The local sequences consisted of 29 12S sequences from 29 species curated by `r Cite(myBib, 'mlinarec_temporal_2025', textual=TRUE)` from selected reference sequences from NCBI.
 
 The reference database validation was conducted on fish eDNA dataset from the middle reach of the Sava River as reported from the study: "Temporal and Spatial Dynamics of the Lotic Fish Communities: A Comparison of Coffee Filter-Based Passive eDNA Collection Versus Active eDNA Filtering" `r Cite(myBib, 'mlinarec_temporal_2025')`. The validation eDNA ASV was reconstructed following the DADA2 workflow `r Cite(myBib, 'callahan_dada2_2016')` using parameters described by `r Cite(myBib, 'mlinarec_temporal_2025', textual=TRUE)`, where applicable.
 
@@ -54,17 +54,22 @@ library(Biostrings)
 
 ## Loading the Dataset
 
-For this case study, reference sequences retrieved from NCBI (`ncbi_raw`) and BOLD (`bold_raw`), along with a taxonomic table (`taxonomy_table`) for the target species list.
+For this case study, reference sequences retrieved from NCBI (`ncbi_raw`), BOLD (`bold_raw`), and local (`local_raw`) along with a taxonomic table (`taxonomy_table`) for the target species list.
 
 ```{r}
 ncbi_csv <- "data-raw/slovenian_fish/raw/ncbi_sequence_raw.csv"
 bold_csv <- "data-raw/slovenian_fish/raw/bold_sequence_raw.csv"
+local_csv <- "data-raw/slovenian_fish/raw/ribe_sava_mlinarec_20261103.csv"
+
 taxonomy_csv <- "data-raw/slovenian_fish/processed/slovenian_fish_taxonomy.csv"
 
 ncbi_raw <- read_csv(ncbi_csv, show_col_types = FALSE) |>
   filter(!is.na(sequence))
 
 bold_raw <- read_csv(bold_csv, show_col_types = FALSE) |>
+  filter(!is.na(sequence))
+
+local_raw <- read_csv(local_csv, show_col_types = FALSE) |>
   filter(!is.na(sequence))
 
 taxonomy_table <- read_csv(taxonomy_csv, show_col_types = FALSE)
@@ -74,7 +79,7 @@ taxonomy_table <- read_csv(taxonomy_csv, show_col_types = FALSE)
 
 ## Data standardization
 
-We use `rb_parse_source_table()` to standardize the heterogeneous inputs. This function extracts sequence marker information from the sequence headers (common in NCBI/BOLD downloads). `rb_parse_source_table()` allows users to provide the column mapping and extracts additional marker information from the `description_col` as typically included in the header from NCBI and BOLD data. Detailed descriptions for required variables are described in the manual for `rb_parse_source_table()`.
+We use `rb_parse_source_table()` to standardize the heterogeneous inputs. This function extracts sequence marker information from the sequence headers (common in NCBI/BOLD downloads). `rb_parse_source_table()` allows users to provide the column mapping and extracts additional marker information from the `description_col` as typically included in the header from NCBI and BOLD data. Here, we also add the appropriate metadata for the local reference sequences for standardization and subsequent compilation. Detailed descriptions for required variables are described in the manual for `rb_parse_source_table()`.
 
 ```{r}
 # NCBI
@@ -104,19 +109,34 @@ bold_parsed <- rb_parse_source_table(
   ),
   description_col = "description"
 )
+
+# Local
+local_raw$seq_type <- "12S"
+local_raw$sequence_id <- paste0("loc", sprintf("%02d", 1:29))
+local_raw$sequence <- gsub("-", "", toupper(local_raw$sequence))
+
+local_parsed <- rb_parse_source_table(
+  raw = local_raw,
+  source_name = "local",
+  column_map = c(
+    sequence_id = "sequence_id",
+    species = "species_name",
+    sequence = "sequence"
+  )
+)
 ```
 
 ## Data merge
 
-`rb_combine_source()` automatically merges standardized sequence data and deduplicates identical species-sequence entries.
+`rb_combine_source()` automatically merges standardized sequence data and deduplicates (removes) identical species-sequence entries.
 
 ```{r}
-combined <- rb_combine_sources(list(ncbi_parsed, bold_parsed))
+combined <- rb_combine_sources(list(ncbi_parsed, bold_parsed, local_parsed))
 ```
 
 ## Ambiguity resolution
 
-Often, sequences downloaded from large public repositories, e.g., NCBI, also contain identical sequences attributed to different taxa. `rb_detect_ambiguity()` helps users identify these sequences by flagging many-to-one species-sequence data for subsequent action and exports the ambiguities as a CSV as documentation. Users can provide an ambiguity resolution table for `rb_resolve_ambiguous()`, confirm that the sequence dataset no longer has any ambiguities (`"stop"` or `"warn"`), or as we show here, to automatically drop all ambiguous sequences.
+Often, sequences downloaded from large public repositories, e.g., NCBI, also contain identical sequences attributed to different taxa (due to typos, taxonomic changes or misidentifications). `rb_detect_ambiguity()` helps users identify these sequences by flagging many-to-one species-sequence data for subsequent action and exports the ambiguities as a CSV as documentation. Users can provide an ambiguity resolution table for `rb_resolve_ambiguous()`, confirm that the sequence dataset no longer has any ambiguities (`"stop"` or `"warn"`), or as we show here, to automatically drop all ambiguous sequences.
 
 ```{r}
 combined <- rb_detect_ambiguity(combined)
@@ -137,7 +157,7 @@ resolved <- rb_resolve_ambiguous(
 
 # 3. Curation Pipeline
 
-The curation workflow for `barcurateR` reproduces the pipeline described from "YZFishDB: A curated DNA reference database for the fishes of the Yangtze River Basin" `r Cite(myBib, 'kua_yzfishb_2026')`. the core function `rb_curate_reference()` completes the entire curation workflow as described by `r Cite(myBib, 'kua_yzfishdb_2026', textual=TRUE)` and exports as SQLite database, while allowing users to opt for major steps in the workflow. Specific requirements and dependencies for `rb_curate_reference()` are detailed in the manual (`?rb_curate_reference()`). 
+The curation workflow for `barcurateR` is based on the QC pipeline described from "YZFishDB: A curated DNA reference database for the fishes of the Yangtze River Basin" `r Cite(myBib, 'kua_yzfishb_2026')`. The core function `rb_curate_reference()` completes the entire curation workflow as described by `r Cite(myBib, 'kua_yzfishdb_2026', textual=TRUE)` (with minor improvements), and exports as a SQLite database, while allowing users to opt for major steps in the workflow. Specific requirements and dependencies for `rb_curate_reference()` are detailed in the manual (`?rb_curate_reference()`). 
 
 For this case study, we passed our combined sequence dataset through the full curation workflow by providing the contaminant `BLASTn` database and the numts `FASTA`. 
 
@@ -234,7 +254,7 @@ rb_disconnect(con)
 
 ## Exporting database
 
-For users conducting most of the bioinformatics and downstream taxonomic assignment work in other popular platforms, `barcurateR` provides a simple wrapper function to export the selected reference database for i) DADA2, ii) QIIME2, iii) BLASTn, iv) USEARCH/VSEARCH. Here we first subset the curated database based on the `marker` and `qc_flag` according to our needs using `rb_get_sequences()` before exporting them. 
+For users conducting most of the bioinformatics and downstream taxonomic assignment work in other popular platforms, `barcurateR` provides a simple wrapper function to export the selected reference database for i) DADA2, ii) QIIME2, iii) BLASTn, iv) USEARCH/VSEARCH. Here we first subset the curated database based on the `marker` and `qc_flag` (default = `"pass"`)according to our needs using `rb_get_sequences()` before exporting them. 
 
 ```{r}
 con <- rb_connect(db_path)
