@@ -1,6 +1,6 @@
 # barcurateR
 
-`barcurateR` is an R package designed to **standardize, curate, audit, and deploy DNA reference databases** for ecological metabarcoding. It combines the data curation workflow developed for YZFishDB with the database auditing and taxonomic assignment functions from `regionbarcoder`, providing a complete, reproducible pipeline from raw sequence data to taxonomic assignment.
+`barcurateR` is an R package designed to **standardize, curate, audit, and deploy DNA reference databases** for ecological metabarcoding. It combines the data curation workflow developed for YZFishDB with the database auditing and taxonomic assignment functions forked from `regionbarcoder`, providing a complete, reproducible pipeline from raw sequence data to taxonomic assignment.
 
 ## Installation
 
